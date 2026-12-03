@@ -16,6 +16,9 @@
   `threadline coverage --only writes` gates on those functions alone.
 - Mark the lines of a method that changed since the Git baseline in its code, with **Compare before /
   after** beside them, in the live review, the VS Code panel, and saved HTML.
+- Keep a method chosen with **Next method**, a caller, or a call while the previous method's call map is
+  still loading; the call map's arrival selected the earlier method again and dropped the choice. A
+  comparison opened in that moment also stays open.
 - Add `threadline hook install`, `uninstall`, and `run`: an opt-in Git hook that holds a push, or with
   `--on commit` a commit, until the changed functions and methods are marked as reviewed. At a
   terminal it opens the live review on the first unreviewed method and continues once they are

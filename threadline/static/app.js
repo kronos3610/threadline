@@ -739,7 +739,7 @@ async function chooseScope(id, opts={}) {
   const request=++selectionRequest, captured=model;
   try {await ensureScope(id, captured);} catch(error) {if(request===selectionRequest && captured===model) reportError(error,()=>chooseScope(id,opts),'selection'); return false;}
   if(request!==selectionRequest || captured!==model) return false;
-  clearError('selection');closeComparison();
+  clearError('selection');if(!opts.keepComparison)closeComparison();
   $('.workspace').classList.remove('choosing');$('#startPage').hidden=true;$('#workflowTab').hidden=false;
   if (!opts.keepStack) state.stack = [];
   state.scope = id; if(workflowState.mode==='starts')setWorkflowMode('workflow');
