@@ -29,13 +29,16 @@ To review your own repository:
 .venv/bin/threadline review /path/to/python-repository
 ```
 
-Continue with the [usage guide](USING_THREADLINE.md) for Git change review, source roots, exclusions, and structured output.
+Once a method's code is shown, **Mark reviewed** records that you read it; **Review plan** orders
+what to read first, and `threadline coverage` reports the reviewed share and can fail a hook or CI job.
+
+Continue with the [usage guide](USING_THREADLINE.md) for Git change review, review coverage, source roots, exclusions, and structured output.
 
 ## Review code
 
 | Guide | What it covers |
 | --- | --- |
-| [Using Threadline](USING_THREADLINE.md) | Installation, local review, Git baselines, and CLI commands. |
+| [Using Threadline](USING_THREADLINE.md) | Installation, local review, Git baselines, review coverage and the Git hook, and CLI commands. |
 | [GitHub Pages generator](GITHUB_PAGES.md) | Browser-only public repository reviews, HTML downloads, local preview, and Pages deployment. |
 | [Capabilities and limits](CAPABILITIES.md) | Supported Python structures, evidence, and unresolved behavior. |
 | [Accessibility](ACCESSIBILITY.md) | Keyboard navigation, browser checks, and remaining manual checks. |

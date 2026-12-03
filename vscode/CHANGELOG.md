@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+
+- Bundle the analyzer and review from Threadline 0.2.0b8.
+
+- Add **Mark reviewed** and **Undo** under a method's name. The record, with your Git user name and
+  the date, is kept in `.threadline/reviews.json` in the workspace and stops counting when the method's
+  code, calls, or effects change. `threadline coverage` reports the reviewed share.
+- Add a **Review plan** page that orders reading by endpoint or command, with functions that write to a
+  database, the network, or files first, and a **Next unreviewed →** step on each method.
+- In **Review Git Changes**, mark the lines of a method that changed since the baseline.
+
 ## 0.2.0
 
 - Bundle the analyzer and review from Threadline 0.2.0b7: a tonal dark design that follows your VS Code theme,

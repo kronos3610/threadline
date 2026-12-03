@@ -43,6 +43,7 @@ async function renderCodeFirst(id) {
   summary.replaceChildren(el('p', 'source-peek', 'Reading…'));
   code.replaceChildren(el('p', 'source-peek', 'Loading code…'));
   context.replaceChildren();
+  $('#reviewMark').hidden = true; $('#changeNote').hidden = true;
   try {
     if (!isCallable(scope)) {
       summary.replaceChildren(el('p', 'source-peek', scope.kind === 'module' ? 'Module body: code that runs when the module is imported or run.' : 'Class body.'));
@@ -55,16 +56,145 @@ async function renderCodeFirst(id) {
     if (request !== codeFirst.request || captured !== model || state.scope !== id) return;
     const calls = projectCalls(data);
     renderCodeLines(code, source.rows, calls);
+    markChangedLines(code, scope, id);
     renderSummary(summary, scope, data, calls, calleesFrom(overview, calls, id));
     renderContext(context, data, id);
     renderReviewNav(id, calls);
     if (codeFirst.highlight) highlightName(codeFirst.highlight, false);
     if (codeFirst.beside) openBeside(codeFirst.beside, false);
     codeFirst.rendered = captured.snapshotId + '|' + id;
+    // Offered only once the code is on screen.
+    renderReviewMark(id);
   } catch (error) {
     if (request !== codeFirst.request || captured !== model) return;
     code.replaceChildren(el('p', 'error', 'Code unavailable: ' + error.message),
       button('Retry', 'quiet-button', () => renderCodeFirst(id)));
+  }
+}
+
+// In a change review: mark the lines of this method that differ from the baseline, so the change
+// can be read in place instead of in a separate diff.
+function markChangedLines(host, scope, id) {
+  const note = $('#changeNote'), ranges = model.changes?.changedLines?.[scope.file];
+  note.hidden = true;
+  if (!ranges) return;
+  const lines = new Set();
+  for (const [start, end] of ranges) for (let line = Math.max(start, scope.span.start); line <= Math.min(end, scope.span.end); line++) lines.add(line);
+  if (!lines.size) return;
+  const base = model.changes.base, all = lines.size >= scope.span.end - scope.span.start + 1;
+  if (all) note.replaceChildren(`New or rewritten since ${base}.`);
+  else {
+    for (const row of host.querySelectorAll('.code-line')) if (lines.has(Number(row.dataset.line))) row.classList.add('cf-changed-line');
+    const jump = button('Go to first', 'quiet-button', () => host.querySelector('.cf-changed-line')?.scrollIntoView({block: 'center'}));
+    note.replaceChildren(el('span', 'change-key'), `${plural(lines.size, 'line', 'lines')} changed since ${base}, marked in the code. `, jump,
+      button('Compare before / after', 'quiet-button', () => showComparison(id, 'working')));
+  }
+  note.hidden = false;
+}
+
+// The review record of the open method: who marked it, whether it has changed since, and the project figure.
+function showCoverage(coverage) {
+  let host = $('#sideCoverage');
+  if (!host) { host = el('span', 'side-coverage'); host.id = 'sideCoverage'; $('#sideFooter').append(host); }
+  host.textContent = `Reviewed ${coverage.displayPercent.toFixed(1)}%`;
+  host.title = `${coverage.reviewedLines} of ${coverage.lines} lines in functions and methods are marked as reviewed` +
+    (coverage.staleMethods ? `; ${plural(coverage.staleMethods, 'reviewed method has', 'reviewed methods have')} changed since` : '');
+}
+async function renderReviewMark(id, change) {
+  const captured = model, host = $('#reviewMark');
+  const current = () => captured === model && state.scope === id;
+  let record;
+  try {
+    record = change
+      ? await api('/api/review', {symbol: id, snapshot: captured.snapshotId, action: change}, {method: 'POST', headers: {'X-Threadline-Token': sessionToken}})
+      : await api('/api/review', {symbol: id, snapshot: captured.snapshotId});
+  } catch (error) {
+    // A server from before review records answers Not found: show nothing rather than an error.
+    if (change && current()) reportError(new Error('The review was not recorded: ' + error.message), null, 'review');
+    return;
+  }
+  if (!current()) return;
+  if (!record.available) { host.hidden = true; return; }
+  showCoverage(record.coverage);
+  if (!record.countable) { host.hidden = true; return; }
+  const who = [record.reviewer && 'by ' + record.reviewer, record.reviewedAt && 'on ' + record.reviewedAt].filter(Boolean).join(' ');
+  const act = (label, action) => { const b = button(label, 'quiet-button', () => { b.disabled = true; renderReviewMark(id, action); }); return b; };
+  const status = el('span', 'review-status ' + record.status);
+  if (record.status === 'reviewed') {
+    status.textContent = 'Reviewed ' + who;
+    host.replaceChildren(status, act('Undo', 'unmark'));
+  } else if (record.status === 'stale') {
+    status.textContent = `Reviewed ${who}, but ${record.reason} since`;
+    host.replaceChildren(status, act('Mark reviewed', 'mark'));
+  } else {
+    status.textContent = 'Not reviewed';
+    host.replaceChildren(status, act('Mark reviewed', 'mark'));
+  }
+  if (record.writes?.length) host.append(el('span', 'review-writes', 'Writes: ' + record.writes.join(', ')));
+  if (record.queue) {
+    // What is left and a step to the next one: functions that write first, entry point by entry point.
+    const queue = record.queue, next = queue.next, what = queue.changed ? 'changed ' : '';
+    host.append(el('span', 'review-queue', queue.left ? `${queue.left} of ${queue.total} ${what}left to review` : `All ${queue.total} ${what}reviewed`));
+    if (next) {
+      const step = button('Next unreviewed →', 'quiet-button review-next', () => chooseScope(next.id));
+      step.title = next.name + (next.writes.length ? ' · ' + next.writes.join(', ') : ''); host.append(step);
+    }
+  }
+  host.hidden = false;
+  if (change) { clearError('review'); announce(change === 'mark' ? 'Marked as reviewed.' : 'Review record removed.'); (change === 'mark' && host.querySelector('.review-next') || host.querySelector('button')).focus(); }
+}
+
+// Review plan: where to read first. Each entry point with how much of what it reaches is reviewed;
+// opening one lists its functions, unreviewed writers first.
+let planScope = 'auto';
+async function reviewPlanPage(host, controls, captured, request) {
+  const current = () => captured === model && request === startRequest;
+  const plan = await api('/api/review-plan', {snapshot: captured.snapshotId, scope: planScope});
+  if (!current()) return;
+  const done = (reviewed, total) => `${reviewed} of ${total}`;
+  if (plan.changeReview) {
+    const group = el('div', 'plan-scope'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', 'What to plan');
+    for (const [value, label] of [['changed', `Changed since ${plan.base}`], ['all', 'Whole project']]) {
+      const choice = button(label, 'quiet-button', () => { planScope = value; showStartPage('review'); });
+      choice.setAttribute('aria-pressed', String(plan.scope === value)); group.append(choice);
+    }
+    controls.append(group);
+  }
+  const totals = plan.totals, head = el('div', 'plan-summary');
+  head.append(el('p', 'plan-figures', `Functions that write: ${done(totals.reviewedWrites, totals.writes)} reviewed · All functions and methods: ${done(totals.reviewedMethods, totals.methods)} reviewed`),
+    el('p', 'plan-advice', 'Read first the functions that write to a database, the network, or files, or start processes. They are listed first under each entry, and Next unreviewed → follows the same order.'));
+  if (totals.reviewedMethods < totals.methods) head.append(button('Start with the next unreviewed →', 'quiet-button plan-start', async () => {
+    const state = await api('/api/review', {snapshot: captured.snapshotId});
+    if (state.queue?.next) startReview(state.queue.next.id, plan.scope === 'changed');
+  }));
+  host.append(head);
+  if (!plan.entries.length) host.append(el('p', 'source-peek', plan.scope === 'changed' ? 'No function or method changed.' : 'No functions or methods found.'));
+  for (const entry of plan.entries) {
+    const group = el('details', 'start-group plan-entry'), summary = el('summary'), list = el('div', 'plan-methods');
+    const complete = entry.reviewedMethods === entry.methods;
+    summary.append(el('span', 'review-status ' + (complete ? 'reviewed' : 'unreviewed')), el('code', 'plan-label', entry.label),
+      el('span', 'plan-where', entry.file ? `${entry.file}:${entry.line}` : ''),
+      el('span', 'plan-progress', `${done(entry.reviewedMethods, entry.methods)} reviewed` + (entry.writes ? ` · writes ${done(entry.reviewedWrites, entry.writes)}` : '')));
+    group.append(summary, list);
+    group.addEventListener('toggle', async () => {
+      if (!group.open || list.childElementCount) return;
+      list.replaceChildren(el('p', 'source-peek', 'Loading…'));
+      try {
+        const detail = await api('/api/review-plan', {snapshot: captured.snapshotId, scope: plan.scope, entry: entry.id});
+        if (!current()) return;
+        list.replaceChildren();
+        for (const row of detail.methods) {
+          const item = button('', 'plan-method', () => startReview(row.id, plan.scope === 'changed'));
+          item.append(el('span', 'review-status ' + row.status), el('code', '', row.symbol), el('span', 'plan-where', `${row.file}:${row.line} · ${plural(row.lines, 'line', 'lines')}`));
+          if (row.writes.length) item.append(el('span', 'review-writes', row.writes.join(', ')));
+          if (row.status === 'stale') item.append(el('span', 'plan-where', 'changed since review'));
+          item.setAttribute('aria-label', `${row.symbol}, ${row.status === 'reviewed' ? 'reviewed' : row.status === 'stale' ? 'reviewed, then changed' : 'not reviewed'}${row.writes.length ? ', ' + row.writes.join(', ') : ''}`);
+          list.append(item);
+        }
+        if (detail.omitted) list.append(el('p', 'source-peek', `${detail.omitted} more not shown.`));
+      } catch (error) { if (current()) list.replaceChildren(el('p', 'error', error.message)); }
+    });
+    host.append(group);
   }
 }
 

@@ -3,7 +3,7 @@ const workflowState = { mode:'starts', profile:null, stage:null, initialized:fal
 
 async function initializeWorkflows(refresh=false) {
   if(!state.scope || !model.scopes[state.scope]) {await showStartPage();return;}
-  const captured=model, selected=state.scope;
+  const captured=model, selected=state.scope, selection=selectionRequest;
   const profile=await loadCallWorkflow(selected);
   if(captured!==model || selected!==state.scope) return;
   workflowState.profile=profile;
@@ -11,7 +11,8 @@ async function initializeWorkflows(refresh=false) {
   const firstLoad=!workflowState.initialized;
   workflowState.initialized=true;
   setWorkflowMode('workflow');
-  if(firstLoad && workflowState.stage) await selectWorkflowStage(workflowState.stage);
+  // Selecting the stage would cancel a method chosen while the workflow loaded.
+  if(firstLoad && workflowState.stage && selection===selectionRequest) await selectWorkflowStage(workflowState.stage,{keepComparison:true});
   if(!refresh && firstLoad && reviewURL().searchParams.get('trace')==='1') showSelectedWorkflow();
 }
 function setWorkflowMode(mode) {
@@ -22,7 +23,7 @@ function setWorkflowMode(mode) {
   $('#startPage').hidden=!choosing;
   $('#startGroups').hidden=mode==='changes';
   $('#startTitle').textContent=mode==='changes'?'Choose a changed method':catalogTitles[catalogPage];
-  $('#startHint').textContent=mode==='changes'?'Select a method to review its workflow, or compare its before and after source.':catalogPage==='endpoints'?'Choose an endpoint to open its workflow and source. Paths are shown as declared in source.':catalogPage==='commands'?'Choose a command or task to open its workflow and source.':'Choose a module, then a method. Follow its calls across modules in the same workflow.';
+  $('#startHint').textContent=mode==='changes'?'Select a method to review its workflow, or compare its before and after source.':catalogPage==='endpoints'?'Choose an endpoint to open its workflow and source. Paths are shown as declared in source.':catalogPage==='commands'?'Choose a command or task to open its workflow and source.':catalogPage==='review'?'Where to read first, and how much has been reviewed.':'Choose a module, then a method. Follow its calls across modules in the same workflow.';
   $('#repositoryBrowser').hidden=true;
   $('#sideTree').hidden=mode!=='starts' || !$('#sideTree').childElementCount;
   $('#changesBrowser').hidden=mode!=='changes';
@@ -32,7 +33,7 @@ function setWorkflowMode(mode) {
   $('.workspace').classList.add('workflow-mode');
   $('#workflowTab').setAttribute('aria-pressed',String(mode==='workflow'));
   $('#workflowTab .tab-state').textContent=mode==='workflow'?'ACTIVE':'IDLE';
-  for(const [page,id] of Object.entries({endpoints:'endpointsTab',commands:'commandsTab',methods:'methodsTab'}))$('#'+id).setAttribute('aria-pressed',String(mode==='starts' && catalogPage===page));
+  for(const [page,id] of Object.entries({endpoints:'endpointsTab',commands:'commandsTab',methods:'methodsTab',review:'reviewTab'}))$('#'+id).setAttribute('aria-pressed',String(mode==='starts' && catalogPage===page));
   if(mode==='workflow'){renderWorkflow();renderWorkflowContext();}
 }
 function makeCallWorkflow(scopeId) {
@@ -87,14 +88,18 @@ async function loadMoreWorkflow() {
 }
 async function showSelectedWorkflow() {
   if(!state.scope){await showStartPage();return;}
-  const selected=state.scope, captured=model, request=startRequest;
+  const selected=state.scope, captured=model, request=startRequest, selection=selectionRequest;
   announce('Building workflow…');
   try {
     const profile=await loadCallWorkflow(selected);
     if(captured!==model || selected!==state.scope || request!==startRequest)return;
     clearError('workflow');
     workflowState.profile=profile;workflowState.stage='entry';
-    setWorkflowMode('workflow');renderWorkflow();await selectWorkflowStage('entry');announce('Workflow ready.');
+    setWorkflowMode('workflow');renderWorkflow();
+    // Another method was chosen while this loaded (Next method, a caller): show the call map,
+    // but selecting its entry again would cancel that choice.
+    if(selection===selectionRequest)await selectWorkflowStage('entry',{keepComparison:true});
+    announce('Workflow ready.');
   } catch(error){if(captured===model && selected===state.scope && request===startRequest) reportError(error,showSelectedWorkflow,'workflow');}
 }
 function renderWorkflow() {
@@ -174,13 +179,14 @@ function stageButton(stage,index) {
   if(span){const place=el('span','workflow-stage-place',(index?'called at ':'')+span.file.split('/').slice(-2).join('/')+':'+span.start);place.title=span.file+':'+span.start;b.append(place);}
   return b;
 }
-async function selectWorkflowStage(id) {
+// opts.keepComparison: the call map finished loading by itself, so a comparison opened meanwhile stays open.
+async function selectWorkflowStage(id, opts={}) {
   const stage=workflowState.profile?.stages.find(s=>s.id===id);if(!stage)return;
   workflowState.stage=id;
   $('#workflowBrowser').querySelectorAll('.workflow-stage').forEach(b=>{b.classList.toggle('active',b.dataset.stage===id);b.setAttribute('aria-pressed',String(b.dataset.stage===id));});
   const readCallsite=stage.callsite||stage.construction||stage.unreachable;
   const initialScope=readCallsite?(stage.callerScope||stage.evidence?.[0]?.scope||stage.scope):stage.scope;
-  if(!await chooseScope(initialScope))return;renderWorkflowContext();
+  if(!await chooseScope(initialScope,opts))return;renderWorkflowContext();
   if(readCallsite&&stage.evidence?.length) showSource(stage.evidence[0].span,stage.label,stage.condition);
   announce('Workflow stage: '+stage.label);
 }
@@ -244,3 +250,4 @@ $('#changesTab').addEventListener('click',()=>setWorkflowMode('changes'));
 $('#endpointsTab').addEventListener('click',()=>showStartPage('endpoints'));
 $('#commandsTab').addEventListener('click',()=>showStartPage('commands'));
 $('#methodsTab').addEventListener('click',()=>showStartPage('methods'));
+$('#reviewTab').addEventListener('click',()=>showStartPage('review'));

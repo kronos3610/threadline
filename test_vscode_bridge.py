@@ -51,6 +51,20 @@ class VSCodeBridgeTests(unittest.TestCase):
     def init(self, **options):
         return self.call('init', options={'root':str(self.root), **options})
 
+    def test_review_is_recorded_in_the_workspace_and_read_back(self):
+        self.init()
+        outer = self.call('locate', file='demo.py', line=2)
+        query = lambda: self.call('query', path='/api/review', params={'symbol':outer['id'], 'snapshot':outer['snapshot']})
+        self.assertEqual(query()['status'], 'unreviewed')
+        marked = self.call('review', symbol=outer['id'], snapshot=outer['snapshot'], action='mark')
+        self.assertEqual(marked['status'], 'reviewed')
+        ledger = json.loads((self.root / '.threadline/reviews.json').read_text(encoding='utf8'))
+        self.assertEqual(list(ledger['reviews']), ['demo:outer:function'])
+        self.assertEqual(query()['coverage']['reviewedMethods'], 1)
+        self.assertEqual(self.call('review', symbol=outer['id'], snapshot=outer['snapshot'], action='unmark')['status'], 'unreviewed')
+        with self.assertRaisesRegex(ValueError, 'Invalid review request'):
+            self.call('review', symbol=7, snapshot=None, action='mark')
+
     def test_cursor_decorator_nested_source_and_html(self):
         summary = self.init()
         outer = self.call('locate', file='demo.py', line=1)

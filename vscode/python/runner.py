@@ -58,6 +58,13 @@ class Bridge:
             if not isinstance(params, dict) or any(not isinstance(v, (str, int, float, bool)) for v in params.values()):
                 raise ValueError('Query parameters must be scalar values')
             return query_api(self.store, path, {key: [str(value)] for key, value in params.items()})
+        if op == 'review':
+            # The only operation that writes to the workspace: one review record in .threadline/reviews.json.
+            from threadline.coverage import set_review
+            symbol, snapshot, action = request.get('symbol'), request.get('snapshot'), request.get('action')
+            if not isinstance(symbol, str) or not isinstance(action, str) or not isinstance(snapshot, (str, type(None))):
+                raise ValueError('Invalid review request')
+            return set_review(self.store, symbol, snapshot, action)
         if op in ('locate', 'source'):
             file, line = request['file'], request['line']
             path = PurePosixPath(file)

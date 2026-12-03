@@ -57,3 +57,13 @@ Editor jumps validate snapshot membership and file content; changed or missing
 files open as read-only snapshot documents. HTML destinations are selected by the
 extension's native save dialog, never by repository content or a webview path.
 Closing the panel or cancelling initial analysis stops the Python process.
+
+**Mark reviewed** is the one action that writes to the reviewed project: a review
+record in `.threadline/reviews.json` under the project root. The path is fixed, not
+taken from the page or from repository content, and a symbolic link there is refused.
+The local server accepts it only as a same-origin request carrying the session token;
+the extension accepts it only from its own webview.
+
+`threadline hook install` writes a Git hook only when asked, never replaces a hook it
+did not write, and runs Threadline with `-P` so the repository's own files are not on
+Python's import path.

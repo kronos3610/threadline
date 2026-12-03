@@ -11,6 +11,7 @@ import webbrowser
 from pathlib import Path
 from typing import Any, NoReturn
 
+from . import coverage as review_coverage
 from .changes import review_changes
 from .schema import AnalysisCompleteness, ResponseEnvelope
 from .server import make_server
@@ -25,7 +26,7 @@ CHANGE_CATEGORIES = (
 )
 COMMANDS = {
     "review", "snapshot", "summary", "inspect", "symbols", "workflow",
-    "method", "scope", "branch", "source", "diagnostics", "changes", "dataflow",
+    "method", "scope", "branch", "source", "diagnostics", "changes", "dataflow", "coverage", "hook",
 }
 
 
@@ -155,7 +156,79 @@ def _parser() -> JSONArgumentParser:
     changes.add_argument("--base")
     changes.add_argument("--file", action="append", dest="change_files")
     changes.add_argument("--category", choices=CHANGE_CATEGORIES, default="files")
+
+    coverage = sub.add_parser(
+        "coverage", help="share of function and method lines a person has marked as reviewed",
+    )
+    coverage.add_argument("project", help="repository directory")
+    coverage.add_argument("--fail-under", type=_percentage, metavar="PERCENT",
+                          help=f"exit {review_coverage.EXIT_UNDER_THRESHOLD} when coverage is below this percentage")
+    coverage.add_argument("--base", help="count only functions changed since this Git revision, e.g. origin/main")
+    coverage.add_argument("--only", choices=["writes"],
+                          help="count only functions that write to a database, the network, files, or start processes")
+    coverage.add_argument("--mark", action="append", default=[], metavar="SYMBOL",
+                          help="record a review of this function or method as it is now; repeat for several")
+    coverage.add_argument("--unmark", action="append", default=[], metavar="SYMBOL",
+                          help="remove the recorded review of this function or method; repeat for several")
+    coverage.add_argument("--reviewer", help="name recorded with --mark (default: git config user.name)")
+    coverage.add_argument("--ledger", help=f"review record file (default: PROJECT/{review_coverage.DEFAULT_LEDGER})")
+    coverage.add_argument("--source-root", action="append")
+    coverage.add_argument("--exclude", action="append")
+    coverage.add_argument("--format", choices=["text", "json"], default="text")
+    coverage.add_argument("--compact", action="store_true", help="emit compact JSON")
+
+    hook = sub.add_parser("hook", help="hold a Git commit or push until changed methods are marked as reviewed")
+    actions = hook.add_subparsers(dest="action", required=True)
+    for name, description in (
+        ("install", "write the Git hook"), ("uninstall", "remove the Git hook"),
+        ("run", "check now; this is what the installed hook calls"),
+    ):
+        action = actions.add_parser(name, help=description)
+        action.add_argument("--on", choices=["push", "commit"], default="push",
+                            help="check when pushing (default) or at every commit")
+        if name == "run":
+            action.add_argument("--project", default=".")
+        else:
+            action.add_argument("project", nargs="?", default=".", help="repository directory")
+        if name != "uninstall":
+            action.add_argument("--fail-under", type=_percentage, default=100.0, metavar="PERCENT",
+                                help="reviewed share of changed function and method lines required (default 100)")
+            action.add_argument("--base", help="compare with this Git revision instead of HEAD (commit) "
+                                               "or what the remote has (push)")
     return parser
+
+
+def _percentage(value: str) -> float:
+    number = float(value)
+    if not 0 <= number <= 100:
+        raise argparse.ArgumentTypeError("must be between 0 and 100")
+    return number
+
+
+def _coverage(args: argparse.Namespace) -> int:
+    store = SnapshotStore(args.project, source_roots=args.source_root, exclude=args.exclude)
+    store.refresh()
+    model = store.current
+    path = review_coverage.ledger_path(store.root, args.ledger)
+    reviews = review_coverage.read_ledger(path)
+    if args.mark or args.unmark:
+        if args.mark:
+            reviewer = args.reviewer or review_coverage.default_reviewer(store.root)
+            if not reviewer:
+                raise ThreadlineError("--reviewer is required: no git user.name is configured")
+            review_coverage.mark(model, reviews, [_resolve(model, name) for name in args.mark], reviewer)
+        review_coverage.unmark(reviews, [_resolve(model, name) for name in args.unmark])
+        review_coverage.write_ledger(path, reviews)
+    changes = review_changes(store.root, args.base, None, store) if args.base else None
+    result = review_coverage.report(model, reviews, changes, only_writes=args.only == "writes")
+    result["ledger"] = str(path)
+    result["failUnder"] = args.fail_under
+    result["passed"] = args.fail_under is None or result["percent"] >= args.fail_under
+    if args.format == "json":
+        _print_json(_envelope("coverage", model, result), compact=args.compact)
+    else:
+        print(review_coverage.render_text(result, args.fail_under), flush=True)
+    return 0 if result["passed"] else review_coverage.EXIT_UNDER_THRESHOLD
 
 
 def _resolve(model: dict[str, Any], selector: str) -> dict[str, Any]:
@@ -523,6 +596,23 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
             _print_json(_envelope("snapshot", model, result), compact=args.compact)
             return 0
 
+        if args.command == "coverage":
+            return _coverage(args)
+        if args.command == "hook":
+            from . import hook as review_hook
+
+            if args.action == "run":
+                # Git lists the pushed refs on standard input; a commit hook gets none.
+                pushed = "" if args.on == "commit" or sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
+                return review_hook.run(args.project, args.on, args.fail_under, args.base, pushed)
+            if args.action == "install":
+                target = review_hook.install(args.project, args.on, args.fail_under, args.base)
+                print(f"Installed {target}\nA {args.on} now waits until changed functions and methods are "
+                      f"marked as reviewed. Skip once with `git {args.on} --no-verify`.", flush=True)
+            else:
+                print(f"Removed {review_hook.uninstall(args.project, args.on)}", flush=True)
+            return 0
+
         model, result = _query(args)
         _print_json(
             _envelope(args.command, model, result, detail=getattr(args, "detail", "full")),
@@ -530,11 +620,13 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
         )
         return 3 if args.strict_complete and not _analysis(model)["complete"] else 0
     except (ThreadlineError, ValueError, KeyError, TypeError) as exc:
-        if args.command == "review":
+        if args.command == "review" or _plain_text(args):
             return _review_error(str(exc), 2)
         _error(args.command, "query_error", str(exc), compact=getattr(args, "compact", False))
         return 2
     except OSError as exc:
+        if _plain_text(args):
+            return _review_error(str(exc), 1)
         if args.command == "review":
             message = f"{exc.strerror}: {exc.filename}" if exc.filename else str(exc.strerror or exc)
             if exc.errno == errno.EADDRINUSE:
@@ -544,8 +636,12 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
         return 1
 
 
+def _plain_text(args: argparse.Namespace) -> bool:
+    return args.command == "hook" or args.command == "coverage" and args.format == "text"
+
+
 def _review_error(message: str, code: int) -> int:
-    """`review` is run by people, so its errors are plain text rather than JSON."""
+    """`review` and text `coverage` are run by people, so their errors are plain text, not JSON."""
     print(f"threadline: error: {message}", file=sys.stderr, flush=True)
     return code
 

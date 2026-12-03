@@ -325,7 +325,7 @@ class SnapshotStore:
         coverage=copy.deepcopy({key:value for key,value in model['coverage'].items() if key not in ('unmodeledCalls','constructs')})
         coverage['unmodeledCalls']=len(model['coverage']['unmodeledCalls'])
         changes = model.get('changes', {})
-        change_summary = {key: changes[key] for key in ('base', 'baseSnapshotId', 'workingSnapshotId') if key in changes}
+        change_summary = {key: changes[key] for key in ('base', 'baseSnapshotId', 'workingSnapshotId', 'changedLines') if key in changes}
         if changes:
             change_summary['counts'] = {key: len(changes.get(key, [])) for key in CHANGE_CATEGORIES}
         analysis_errors = model['errors']

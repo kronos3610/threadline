@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 from .service import SnapshotStore, ThreadlineError
 from .changes import review_changes
 from .query_api import query_api, UnknownQuery
+from .coverage import set_review
 
 ASSETS = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
           '/workflow.js': ('workflow.js', 'text/javascript'), '/method.js': ('method.js', 'text/javascript'),
@@ -59,6 +60,7 @@ def make_server(root, host='127.0.0.1', port=4173, retention=2, base=None, sourc
             candidate.current['changes'] = changes
     enrich(store)
     lock = threading.Lock()
+    ledger_lock = threading.Lock()
     token = secrets.token_urlsafe(32)
     allowed_hosts = set()
 
@@ -115,13 +117,23 @@ def make_server(root, host='127.0.0.1', port=4173, retention=2, base=None, sourc
         def do_POST(self):
             nonlocal store
             if not self.authorized_host(): return
-            if urlsplit(self.path).path != '/api/reindex': return self.reply(404, {'error': 'Not found'})
+            request = urlsplit(self.path)
+            if request.path not in ('/api/reindex', '/api/review'): return self.reply(404, {'error': 'Not found'})
             origin = self.headers.get('Origin')
             if origin and origin != 'http://' + self.headers.get('Host'):
-                return self.reply(403, {'error': 'Cross-origin reindex is not allowed'})
+                return self.reply(403, {'error': 'Cross-origin requests are not allowed'})
             supplied_token = self.headers.get('X-Threadline-Token', '')
             if not supplied_token.isascii() or not secrets.compare_digest(supplied_token, token):
-                return self.reply(403, {'error': 'A session token is required to refresh source'})
+                return self.reply(403, {'error': 'A session token is required to change anything'})
+            if request.path == '/api/review':
+                # The only request that writes to the project: one review record in .threadline/reviews.json.
+                query = parse_qs(request.query)
+                pinned = store
+                try:
+                    with ledger_lock:
+                        return self.reply(200, set_review(pinned, query.get('symbol', [''])[0], query.get('snapshot', [None])[0], query.get('action', [''])[0]))
+                except (ThreadlineError, ValueError, OSError) as exc:
+                    return self.reply(400, {'error': str(exc)})
             if not lock.acquire(blocking=False): return self.reply(409, {'error': 'Refresh already in progress'})
             try:
                 candidate = SnapshotStore(root, retention=retention, source_roots=source_roots, exclude=exclude)

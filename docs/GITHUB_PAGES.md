@@ -89,6 +89,8 @@ See GitHub's [custom Pages workflow documentation](https://docs.github.com/en/pa
 - Threadline's trusted package runs in a Web Worker using Pyodide's in-memory
   filesystem. Target source is never imported, installed, or executed, and its
   directory is never added to Python's import path.
+- The preview and the downloaded HTML cannot record reviews: **Mark reviewed** and the **Review plan**
+  need the local `threadline review` server or the VS Code extension.
 - The preview runs in a sandboxed iframe. The exported review's existing content
   security policy blocks network requests and keeps source embedded as inert JSON.
 - Only GitHub receives requests for the target repository. No source is uploaded

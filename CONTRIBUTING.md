@@ -52,7 +52,7 @@ node --check threadline/static/review_data.js
 node --check threadline/static/codefirst.js
 node --check threadline/static/offline.js
 python3 -m pip install '.[typecheck]'
-python3 -m mypy --follow-imports=skip --check-untyped-defs threadline/schema.py threadline/workflows.py threadline/agent_cli.py
+python3 -m mypy --follow-imports=skip --check-untyped-defs threadline/schema.py threadline/workflows.py threadline/agent_cli.py threadline/coverage.py threadline/hook.py
 python3 tests/browser_smoke.py
 python3 tests/browser_smoke.py --changes
 python3 tests/browser_accessibility.py

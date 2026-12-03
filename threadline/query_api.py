@@ -1,4 +1,5 @@
 """Transport-independent, read-only review queries."""
+from .coverage import review_plan, review_state
 from .service import ThreadlineError
 
 
@@ -41,6 +42,8 @@ def query_api(pinned, path, query):
             node_id=node, direction=_one(query, 'direction', 'both'),
             cursor=cursor, limit=_int(query, 'limit', 25),
             model_cursor=model_cursor)
+    if path == '/api/review': return review_state(pinned, _one(query, 'symbol'), _one(query, 'snapshot'))
+    if path == '/api/review-plan': return review_plan(pinned, _one(query, 'snapshot'), _one(query, 'entry'), _one(query, 'scope', 'auto'))
     if path == '/api/source': return pinned.get_source(snapshot_id=_one(query, 'snapshot'), evidence=_one(query, 'evidence'), file=_one(query, 'file'), start=_optional_int(query, 'start'), end=_optional_int(query, 'end'))
     raise UnknownQuery('Not found')
 

@@ -434,7 +434,7 @@ async function commandsPage(host,controls,tree,captured,request,counts) {
 }
 
 let catalogPage='endpoints';
-const catalogTitles={endpoints:'Endpoints',commands:'Commands & tasks',methods:'Modules & methods'};
+const catalogTitles={endpoints:'Endpoints',commands:'Commands & tasks',methods:'Modules & methods',review:'Review plan'};
 // The test modules you can run with python -m: a plain list, folded away.
 async function loadStartGroup(category,host,cursor=0) {
   const captured=model, request=String(Number(host.dataset.request||0)+1);
@@ -683,7 +683,7 @@ async function showStartPage(page=null) {
     const [result,moduleList]=await Promise.all([api('/api/starts',{snapshot:captured.snapshotId,limit:1}),api('/api/modules',{snapshot:captured.snapshotId,limit:1})]);
     if(captured!==model || request!==startRequest)return;
     const requested=page || reviewURL().searchParams.get('page');
-    const available={endpoints:result.counts.http>0,commands:result.counts.commands+result.counts.tasks>0,methods:true};
+    const available={endpoints:result.counts.http>0,commands:result.counts.commands+result.counts.tasks>0,methods:true,review:!$('#reviewTab').hidden};
     $('#endpointsTab').hidden=!available.endpoints;$('#commandsTab').hidden=!available.commands;
     $('#endpointsTab .tab-count').textContent=result.counts.http||'';$('#commandsTab .tab-count').textContent=result.counts.commands+result.counts.tasks||'';
     $('#methodsTab .tab-count').textContent=moduleList.modules.total||'';
@@ -692,7 +692,8 @@ async function showStartPage(page=null) {
     setWorkflowMode('starts');
     $('#startProject').textContent=model.project+' · '+model.coverage.files+' Python files';
     host.replaceChildren();host.classList.add('single-page');
-    if(catalogPage==='endpoints')await endpointsPage(host,controls,tree,captured,request);
+    if(catalogPage==='review')await reviewPlanPage(host,controls,captured,request);
+    else if(catalogPage==='endpoints')await endpointsPage(host,controls,tree,captured,request);
     else if(catalogPage==='commands') {
       await commandsPage(host,controls,tree,captured,request,result.counts);
       if(captured===model && request===startRequest && result.counts.testCommands) {
@@ -738,7 +739,7 @@ async function chooseScope(id, opts={}) {
   const request=++selectionRequest, captured=model;
   try {await ensureScope(id, captured);} catch(error) {if(request===selectionRequest && captured===model) reportError(error,()=>chooseScope(id,opts),'selection'); return false;}
   if(request!==selectionRequest || captured!==model) return false;
-  clearError('selection');closeComparison();
+  clearError('selection');if(!opts.keepComparison)closeComparison();
   $('.workspace').classList.remove('choosing');$('#startPage').hidden=true;$('#workflowTab').hidden=false;
   if (!opts.keepStack) state.stack = [];
   state.scope = id; if(workflowState.mode==='starts')setWorkflowMode('workflow');
@@ -973,6 +974,9 @@ async function load(refresh=false) {
     $('#projectName').textContent=model.project;
     $('#sideFooter').replaceChildren(el('span','side-status','Source only · not executed'),el('span','side-files',plural(model.coverage.files,'file','files')));
     analysisStatus();coverage();renderChanges();
+    // The reviewed share, where the host can read review records; older servers and saved files show none.
+    $('#reviewTab').hidden=true;
+    try{const record=await api('/api/review',{snapshot:model.snapshotId});if(record.available){showCoverage(record.coverage);$('#reviewTab').hidden=false;}}catch{/* No review records here. */}
     const returnSnapshot=reviewURL().searchParams.get('returnSnapshot'), notice=$('#baselineNotice');
     notice.hidden=!returnSnapshot || refresh;
     notice.replaceChildren();

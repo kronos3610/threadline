@@ -15,7 +15,7 @@ or run `code --install-extension Raman369AI.threadline-review`. Then open a trus
 project folder.
 
 To install a locally built package instead, run **Extensions: Install from VSIX…**
-and select `threadline-review-0.2.0.vsix`. Reload if prompted.
+and select `threadline-review-0.2.1.vsix`. Reload if prompted.
 
 The **Get started with Threadline** walkthrough (Welcome page, or **Help: Open Walkthrough…**) walks through
 the first review.
@@ -34,6 +34,11 @@ selects the function at the cursor. Run it from the Command Palette on another k
 outside a function, and it opens the workspace review. While a review is open, it reuses the panel without indexing again.
 Select a project call, related test, or caller to read it beside the selected
 method; **Open →** follows it within the review. **Open in editor** jumps to source.
+
+Once you have read a method, **Mark reviewed** under its name records it; **Next unreviewed →**
+moves to the next one. The **Review plan** page lists each endpoint or command with how much of
+what it reaches is reviewed, with functions that write to a database, the network, or files first.
+In **Review Git Changes**, a method's changed lines are marked in its code.
 
 The Command Palette also provides:
 
@@ -57,6 +62,11 @@ when its bytes match the evidence; otherwise it opens a read-only `threadline-so
 document containing the preserved snapshot. Closing the review stops its analyzer.
 Only one workspace review is open at a time. In a multi-root workspace, the active
 file determines the folder, or a folder picker appears.
+
+**Mark reviewed** under a method's name records your Git user name and the date in
+`.threadline/reviews.json` in the workspace; commit that file. The record stops counting when
+the method's code, calls, or effects change. This is the only file the extension writes in
+your workspace.
 
 The HTML export contains reviewed source, including baseline source when requested.
 It works offline and needs neither VS Code nor Python to view.
@@ -89,7 +99,7 @@ npm test
 npm run package
 ```
 
-The package is written to `dist/threadline-review-0.2.0.vsix`. `npm test` launches
+The package is written to `dist/threadline-review-0.2.1.vsix`. `npm test` launches
 an isolated VS Code extension development host and tests real webview loading,
 cursor selection, source jumps, dirty buffers, refresh, Git baselines, export,
 and process cleanup. It downloads a test VS Code unless `VSCODE_EXECUTABLE` points
