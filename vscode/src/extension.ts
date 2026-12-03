@@ -12,7 +12,7 @@ const inside = (root: string, file: string) => { const relative = path.relative(
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 const isPython = (uri: vscode.Uri) => uri.scheme === 'file' && uri.fsPath.endsWith('.py');
 const cancelled = 'Review cancelled';
-const queries = new Set(['session', 'scope', 'branch', 'compare', 'overview', 'tests', 'diagnostics', 'summary', 'modules', 'starts', 'symbols', 'workflow', 'method', 'method-source', 'dataflow', 'source'].map(name => '/api/' + name));
+const queries = new Set(['session', 'review', 'review-plan', 'scope', 'branch', 'compare', 'overview', 'tests', 'diagnostics', 'summary', 'modules', 'starts', 'symbols', 'workflow', 'method', 'method-source', 'dataflow', 'source'].map(name => '/api/' + name));
 
 /** Raised when no configured or default interpreter can run the analyzer. */
 class PythonSetupError extends Error {}
@@ -170,6 +170,10 @@ export class ReviewSession implements vscode.Disposable {
       let result: unknown;
       if (message.type === 'query') {
         if (message.path === '/api/reindex' && message.method === 'POST') result = await this.refresh();
+        else if (message.path === '/api/review' && message.method === 'POST') {
+          const {symbol, snapshot, action} = message.params || {};
+          result = await this.client!.request({op:'review', symbol, snapshot, action});
+        }
         else if (queries.has(message.path) && message.method === 'GET') result = await this.client!.request({op:'query', path:message.path, params:message.params});
         else throw new Error('Unsupported review request');
       } else if (message.type === 'source') result = (await this.openSource(message)).toString();

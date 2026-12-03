@@ -111,6 +111,12 @@ def review_changes(root: str | Path, base: str = 'HEAD', files: list[str] | None
     if files is not None:
         statuses = [row for row in statuses if row['path'] in allowed or row.get('oldPath') in allowed]
     hunks = _hunks(before, current, statuses)
+    # Lines of the working source that differ from the baseline, for marking them in a method's code.
+    # A file with no baseline has every line listed.
+    changed_lines = {path: [list(pair) for pair in ranges['new']] for path, ranges in hunks.items() if path in current['files']}
+    for row in statuses:
+        if row['status'] == 'A' and row['path'] in current['files']:
+            changed_lines[row['path']] = [[1, current['files'][row['path']]['lines']]]
     changed_current, changed_before = [], []
     renamed_current, renamed_before = [], []
     unassessed = []
@@ -180,7 +186,7 @@ def review_changes(root: str | Path, base: str = 'HEAD', files: list[str] | None
     return {'base': base, 'workingSnapshotId': current['snapshotId'], 'baseSnapshotId': before['snapshotId'],
             'files': statuses, 'changedMethods': changed_current, 'previousMethods': changed_before,
             'renamedMethods': renamed_current, 'previousRenamedMethods': renamed_before,
-            'unassessedChanges': unassessed,
+            'unassessedChanges': unassessed, 'changedLines': changed_lines,
             'knownCallers': _unique(callers), 'baselineCallers': baseline_callers, 'possibleImpact': _unique(possible),
             'parseErrors': {'working': current['errors'], 'base': before['errors']},
             'notice': 'Changed methods have syntactic source overlap; renamed methods have unchanged source at a new path. Caller lists show direct source relationships, not complete transitive or data-dependency impact. Runtime reachability is not established.'}

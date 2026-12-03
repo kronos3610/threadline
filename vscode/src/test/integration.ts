@@ -51,6 +51,13 @@ export async function run() {
   assert.ok(!html.includes('acquireVsCodeApi'));
   assert.equal((await session.openSource({snapshot, file:'demo.py', line:5})).scheme, 'threadline-source');
   await assert.rejects(session.openSource({snapshot, file:'../secret', line:1}));
+  // Marking a method in the panel records it in the workspace; the record is not a source change.
+  const reviewed = (await session.locate('demo.py', 6)).id;
+  await (session as any).handleMessage({id:900001, type:'query', path:'/api/review', method:'POST', params:{symbol:reviewed, snapshot:session.ready!.snapshot, action:'mark'}});
+  const ledger = JSON.parse(await readFile(vscode.Uri.joinPath(folder.uri, '.threadline/reviews.json').fsPath, 'utf8'));
+  assert.deepEqual(Object.keys(ledger.reviews), ['demo:entry:function']);
+  await delay(600);
+  assert.equal(session.stale, false);
   const oldClient = session.client!;
   // Saved edits refresh the open review without a command.
   const before = session.ready!.snapshot;

@@ -873,3 +873,40 @@ button.cf-call:hover{background:color-mix(in srgb,var(--accent-line) 14%,transpa
   .workspace:not(.sidebar-collapsed) .navigator{position:fixed;top:94px;left:0;bottom:0;z-index:30;width:min(320px,88vw);height:auto;padding:0;overflow:auto;display:flex;flex-direction:column;box-shadow:0 0 0 100vmax #0007}
   .workspace.sidebar-collapsed .navigator{display:none}
 }
+
+/* Review record on the method page. */
+.review-mark{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 0;font-size:12px}
+.review-status{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+.review-status::before{content:'';width:8px;height:8px;border-radius:50%;border:1.5px solid var(--muted);flex:none}
+.review-status.reviewed{color:var(--accent-ink)}
+.review-status.reviewed::before{background:var(--accent);border-color:var(--accent)}
+.review-status.stale{color:var(--amber)}
+.review-status.stale::before{background:var(--amber);border-color:var(--amber)}
+.review-mark .quiet-button{padding:3px 9px}
+.side-coverage{flex:none}
+.side-footer{flex-wrap:wrap}
+.side-coverage{flex-basis:100%}
+.review-queue{color:var(--muted)}
+
+/* Changed lines of a method in a change review. */
+.cf-code .code-line.cf-changed-line{background:color-mix(in srgb,var(--amber) 13%,transparent);box-shadow:inset 3px 0 var(--amber)}
+.change-note{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+.change-note .quiet-button{padding:3px 9px}
+.change-key{width:10px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--amber) 35%,transparent);box-shadow:inset 3px 0 var(--amber);flex:none}
+.review-writes{color:var(--amber);font:500 11px var(--mono)}
+/* Review plan page. */
+.plan-scope{display:flex;gap:6px}
+.plan-scope [aria-pressed=true]{border-color:var(--line-accent);color:var(--accent-ink);background:var(--tint)}
+.plan-summary{margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+.plan-figures{margin:0 0 4px;font-weight:600;color:var(--ink-strong)}
+.plan-advice{margin:0 0 10px;font-size:12px;color:var(--ink-2);max-width:80ch}
+.plan-entry{border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+.plan-entry>summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 14px;cursor:pointer;font-size:13px}
+.plan-entry>summary:hover{background:var(--hover)}
+.plan-label{font:600 13px var(--mono);color:var(--ink-strong);overflow-wrap:anywhere}
+.plan-where{font:11px var(--mono);color:var(--muted)}
+.plan-progress{margin-left:auto;font:500 11px var(--mono);color:var(--ink-2)}
+.plan-methods{padding:4px 8px 8px;border-top:1px solid var(--line)}
+.plan-method{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;width:100%;padding:6px 8px;border:0;border-radius:5px;background:none;color:var(--ink);text-align:left;font-size:12px}
+.plan-method:hover{background:var(--hover)}
+.plan-method code{font:500 12px var(--mono);overflow-wrap:anywhere}

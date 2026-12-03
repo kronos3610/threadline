@@ -144,6 +144,105 @@ selected method's Code view with a whole file.
 
 Threadline does not check out or execute either version. Temporary loading failures appear with a **Retry** action; a failed refresh keeps the previous review available.
 
+## Measure review coverage
+
+`threadline coverage` reports the share of function and method lines that a person has
+marked as reviewed. This is review coverage, not test coverage: Threadline does not run tests.
+
+```bash
+threadline coverage /path/to/python-repository
+threadline coverage /path/to/python-repository --mark package.module:create_order --mark package.module:Repo.save
+threadline coverage /path/to/python-repository --unmark package.module:create_order
+threadline coverage /path/to/python-repository --fail-under 80
+threadline coverage /path/to/python-repository --base origin/main --fail-under 100
+```
+
+- **Marking on the page.** In `threadline review` and the VS Code panel, a method shows *Not
+  reviewed*, *Reviewed by NAME on DATE*, or *Reviewed …, but its code changed since* under its name,
+  with **Mark reviewed** or **Undo**. The button appears once the method's code is shown and records
+  the method as the open snapshot shows it. The reviewer is `git config user.name`, or the operating
+  system user name when Git has none. The sidebar footer shows the reviewed share. This is the only
+  action on the page that writes to the project, and the local server accepts it only with the page's
+  session token. A saved HTML file and the GitHub Pages preview cannot record reviews and show no button.
+- **Marking from the command line.** `--mark` takes the same symbol names as `--symbol` (`module:qualified.name`) and
+  records the method as it is now, with the reviewer (`--reviewer`, or `git config user.name`)
+  and the date. Records are kept in `PROJECT/.threadline/reviews.json`, or the file named by
+  `--ledger`. Commit the file so the result is the same for everyone and in CI. If any name does not
+  match exactly one function or method, nothing is written.
+- **When a review stops counting.** Each record holds a fingerprint of the method's own source
+  and one of what it reaches: the project functions it calls and its effects, including effects that
+  arrive through called code. If either changes, the method is listed under *Reviewed, then changed*
+  with the reason and counts as not reviewed until it is marked again. Moving a method within its
+  file or re-indenting it does not change the fingerprint. Renaming it, or moving it to another
+  module, does: the old record is reported as matching no current function.
+- **What is counted.** Lines inside functions and methods, including nested functions and lambdas
+  as part of their enclosing function. Module-level and class-body statements are not counted. Files
+  that fail to parse are not counted and are reported. Test files are counted unless excluded with
+  `--exclude`.
+- **Changed code only.** `--base REV` counts only functions that overlap a change since that Git
+  revision. A change that touches no function reports 100%.
+- **Gating.** `--fail-under PERCENT` exits with status 4 when coverage is below the threshold, using
+  the exact figure; the displayed figure is rounded down. Without it the command exits 0. Errors exit
+  1 (file access) or 2 (arguments, names, or a malformed ledger).
+- **Output.** Text by default; `--format json` returns the standard envelope with every function's
+  status under `result.items`.
+
+### Decide what to read first
+
+For a codebase nobody has read, a line percentage is a poor target. The **Review plan** page in
+`threadline review` and the VS Code panel orders the reading instead:
+
+- **By entry point.** Each endpoint, command, or task is listed with the functions it reaches through
+  resolved and probable calls, and how many are reviewed. When Threadline recognizes no route or
+  command, it starts from `main`-like names and from functions that nothing calls. Functions reached
+  from none of these are grouped last.
+- **Writes first.** Functions that themselves write to a database, the network, or files, or start a
+  process, are listed first under each entry, and entries that reach the most unreviewed ones come
+  first. A database call whose direction is unknown counts as a write. Logging does not.
+- **Next unreviewed →** on a method follows the same order, and the method shows what it writes.
+- **In a change review** (`--base`), the plan covers only the changed functions, with a switch to the
+  whole project.
+
+`threadline coverage --only writes --fail-under 100` gates on those functions alone, and the normal
+report states how many of them are reviewed. Effects come from a catalogue of known libraries, so a
+write through an unrecognized library is not flagged; reach follows static call resolution and stops
+at calls Threadline cannot resolve.
+
+When comparing with a Git revision, the lines of a method that differ from the baseline are marked
+in its code, with **Compare before / after** beside them, in the live review, the VS Code panel, and
+saved HTML. A method in a new file, or one rewritten entirely, is labeled instead of marked line by
+line. A line next to a pure deletion is marked, since the removed text itself is not shown.
+
+### Hold a push or commit until changed methods are reviewed
+
+```bash
+threadline hook install /path/to/git-repository              # check when pushing
+threadline hook install /path/to/git-repository --on commit  # check at every commit
+threadline hook uninstall /path/to/git-repository
+```
+
+The hook is opt-in and local to your clone. It checks only functions and methods changed since
+`HEAD` (commit) or since what the remote has (push; for a new branch, since it left `origin`'s main
+line). `--fail-under` sets the required share, 100 by default, and `--base` fixes the comparison.
+
+- **At a terminal.** If changed methods are unreviewed, the hook lists them, opens the live review on
+  the first one, and waits. Mark each method; **Next unreviewed →** steps through the rest, and the
+  commit or push continues by itself after the last one. Ctrl+C cancels it.
+- **Unattended.** In CI, when `CI` or `THREADLINE_HOOK_NO_OPEN` is set, or with no terminal (scripts,
+  coding agents), the hook lists the unreviewed methods and fails without opening anything.
+- **The record travels with the code.** A commit hook adds `.threadline/reviews.json` to the commit.
+  A push cannot add to commits already made, so a push hook stops while that file has uncommitted
+  changes and asks you to commit it and push again.
+- **Limits.** The check reads the working tree, not the staged or pushed content, so uncommitted
+  edits are included. `git commit --no-verify` and `git push --no-verify` skip it, as with any hook;
+  run `threadline coverage --base … --fail-under …` in CI to enforce it for everyone. An existing
+  hook that Threadline did not write is never replaced; add `threadline hook run --on push` to it
+  instead. The person marking is usually the author, so this records self-review.
+
+A record states who marked a method and when. It does not establish that the reviewer read or
+understood the code, and the call and effect fingerprints share the limits of static analysis
+described below.
+
 ## Use structured commands
 
 These commands are available for scripts and CI:

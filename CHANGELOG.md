@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+- Add `threadline coverage`: the share of function and method lines a person has marked as
+  reviewed, with `--mark` and `--unmark` to record reviews in `.threadline/reviews.json`,
+  `--base` to count only functions changed since a Git revision, and `--fail-under` to exit
+  with status 4 below a threshold. A review stops counting when the method's code changes or
+  when what it calls or affects changes.
+- Add **Mark reviewed** and **Undo** under a method's name in the browser review and the VS Code
+  panel, with the reviewer, date, and whether the method changed since, and the reviewed share in
+  the sidebar footer. Saved HTML files show no button.
+- Add a **Review plan** page: each endpoint, command, or task with how much of the code it reaches is
+  reviewed, and the functions that write to a database, the network, or files, or start processes,
+  listed first. **Next unreviewed →** follows that order, a method shows what it writes, and
+  `threadline coverage --only writes` gates on those functions alone.
+- Mark the lines of a method that changed since the Git baseline in its code, with **Compare before /
+  after** beside them, in the live review, the VS Code panel, and saved HTML.
+- Add `threadline hook install`, `uninstall`, and `run`: an opt-in Git hook that holds a push, or with
+  `--on commit` a commit, until the changed functions and methods are marked as reviewed. At a
+  terminal it opens the live review on the first unreviewed method and continues once they are
+  marked; unattended, it lists them and fails. In a change review the method page shows how many
+  changed methods are left and a **Next unreviewed →** step.
+
 ## 0.2.0b7 — 2026-09-30
 
 - Keep the view tabs on screen above the page on a narrow window or panel, with the rest of the

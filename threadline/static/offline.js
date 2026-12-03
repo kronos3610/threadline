@@ -38,6 +38,8 @@ window.threadlineOffline = (() => {
   function query(path, params = {}) {
     if (path === '/api/session') return {token:'saved-html'};
     if (path === '/api/reindex') throw new Error('Regenerate this HTML file to read changed source.');
+    // A saved file cannot write review records back to the project.
+    if (path === '/api/review' || path === '/api/review-plan') return {available:false};
     const snapshotId = params.snapshot || archive.current;
     const saved = archive.snapshots[snapshotId];
     if (!saved) throw new Error('Snapshot is absent from this HTML review');

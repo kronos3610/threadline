@@ -39,6 +39,9 @@
   </dl>
   <h3>Reading a method</h3>
   <p>The summary lists what comes in, the functions it calls, what it changes, its effects outside the program (database, network, files, processes, logging, directly or through the project code it calls), what it returns, and what it raises. Calls also include methods on objects passed in, such as <code>db.commit</code> or <code>repository.save</code>; they are dashed when the target cannot be told from source. A dashed item is uncertain: a call that probably goes there, or a change a called function might make. Select a name to highlight every use; assignments show in bold. Select an underlined call, a test, or a caller to read it beside the code, and <strong>Open →</strong> to move into it. <strong>← Back</strong> returns.</p>
+  <h3>Marking a method as reviewed</h3>
+  <p>Once a method's code is shown, <strong>Mark reviewed</strong> records your name and the date in <code>.threadline/reviews.json</code> in the project. The record stops counting when the method's code changes, or when what it calls or affects changes. It says who marked the method and when, not that the code was understood. <code>threadline coverage</code> reports the reviewed share. A saved HTML file cannot record reviews.</p>
+  <p><strong>Review plan</strong> lists each endpoint or command with how much of the code it reaches has been reviewed, and puts functions that write to a database, the network, or files, or start processes, first. <strong>Next unreviewed →</strong> follows the same order. When comparing with a Git revision, the lines of a method that changed are marked in its code.</p>
   <dl class="legend shortcuts">
     <dt><kbd>/</kbd></dt><dd>Search</dd>
     <dt><kbd>Esc</kbd></dt><dd>Clear the highlight, then close the side code</dd>
@@ -53,7 +56,7 @@
   <nav id="narrowTabs" class="narrow-tabs" aria-label="Views"></nav>
   <aside id="repositoryNavigator" class="navigator" aria-label="Repository navigator">
     <p class="nav-label">Navigation views</p>
-    <div class="view-tabs" role="group" aria-label="Review view"><button id="endpointsTab" aria-pressed="false"><span class="tab-label">Endpoints</span><span class="tab-count"></span></button><button id="commandsTab" aria-pressed="false"><span class="tab-label">Commands &amp; tasks</span><span class="tab-count"></span></button><button id="methodsTab" aria-pressed="false"><span class="tab-label">Modules &amp; methods</span><span class="tab-count"></span></button><button id="workflowTab" aria-pressed="false" hidden><span class="tab-label">Current workflow</span><span class="tab-state">IDLE</span></button><button id="changesTab" aria-pressed="false" hidden><span class="tab-label">Changes</span></button></div>
+    <div class="view-tabs" role="group" aria-label="Review view"><button id="endpointsTab" aria-pressed="false"><span class="tab-label">Endpoints</span><span class="tab-count"></span></button><button id="commandsTab" aria-pressed="false"><span class="tab-label">Commands &amp; tasks</span><span class="tab-count"></span></button><button id="methodsTab" aria-pressed="false"><span class="tab-label">Modules &amp; methods</span><span class="tab-count"></span></button><button id="reviewTab" aria-pressed="false" hidden><span class="tab-label">Review plan</span><span class="tab-count"></span></button><button id="workflowTab" aria-pressed="false" hidden><span class="tab-label">Current workflow</span><span class="tab-state">IDLE</span></button><button id="changesTab" aria-pressed="false" hidden><span class="tab-label">Changes</span></button></div>
     <section id="sideTree" class="side-tree" aria-label="Browse" hidden></section>
     <section id="changesBrowser" hidden aria-label="Git changes"></section>
     <section id="workflowBrowser" hidden aria-label="Workflow overview"></section>
@@ -83,6 +86,8 @@
           <div class="review-heading">
             <h1 id="scopeTitle" class="method-title"><code id="methodName" class="method-name">Reading the repository</code></h1>
             <p id="methodWhere" class="method-where"></p>
+            <div id="reviewMark" class="review-mark" role="group" aria-label="Review record" hidden></div>
+            <p id="changeNote" class="change-note" hidden></p>
           </div>
           <div id="cfSummary" class="cf-summary" role="group" aria-label="Method summary"></div>
           <p class="cf-hint">Select a name to highlight its uses. Select an underlined call, a test, or a caller to open it beside the code.</p>
