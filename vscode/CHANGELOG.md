@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
+
+- Bundle the analyzer and review from Threadline 0.2.0b8.
 
 - Add **Mark reviewed** and **Undo** under a method's name. The record, with your Git user name and
   the date, is kept in `.threadline/reviews.json` in the workspace and stops counting when the method's

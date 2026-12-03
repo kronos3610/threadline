@@ -15,7 +15,7 @@ or run `code --install-extension Raman369AI.threadline-review`. Then open a trus
 project folder.
 
 To install a locally built package instead, run **Extensions: Install from VSIX…**
-and select `threadline-review-0.2.0.vsix`. Reload if prompted.
+and select `threadline-review-0.2.1.vsix`. Reload if prompted.
 
 The **Get started with Threadline** walkthrough (Welcome page, or **Help: Open Walkthrough…**) walks through
 the first review.
@@ -99,7 +99,7 @@ npm test
 npm run package
 ```
 
-The package is written to `dist/threadline-review-0.2.0.vsix`. `npm test` launches
+The package is written to `dist/threadline-review-0.2.1.vsix`. `npm test` launches
 an isolated VS Code extension development host and tests real webview loading,
 cursor selection, source jumps, dirty buffers, refresh, Git baselines, export,
 and process cleanup. It downloads a test VS Code unless `VSCODE_EXECUTABLE` points

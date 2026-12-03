@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0b8 — 2026-12-03
 
 - Add `threadline coverage`: the share of function and method lines a person has marked as
   reviewed, with `--mark` and `--unmark` to record reviews in `.threadline/reviews.json`,
