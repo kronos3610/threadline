@@ -169,7 +169,7 @@ function stageButton(stage,index) {
   const tags=[];
   if(stageTags[stage.status])tags.push([...stageTags[stage.status],stage.status]);
   if(stage.conditional)tags.push(['if','Runs only when a condition holds','conditional']);
-  if(runsLater(stage))tags.push(['later','Runs later, if at all','later']);
+  if(runsLater(stage))tags.push(['later','Created now, runs later if at all: an unawaited coroutine or a generator','later']);
   if(stage.construction)tags.push(['new object','Creates an object; its initializer runs','construct']);
   if(stage.unreachable)tags.push(['unreachable','Written after an unconditional exit','unreachable']);
   for(const [label,title,kind] of tags){const tag=el('span','stage-tag tag-'+kind,label);tag.title=title;head.append(tag);}
@@ -203,7 +203,7 @@ function renderWorkflowContext() {
   const workflow=workflowState.profile,stage=workflow?.stages.find(s=>s.id===workflowState.stage);if(!stage)return;
   const kicker=el('div','workflow-context-kicker','Selected in the call map: '+stage.label);
   const uncertain=stage.status&&!['supported','source-linked'].includes(stage.status);
-  if(uncertain)kicker.append(el('span','certainty '+stage.status,certaintyLabel(stage.status)));
+  if(uncertain){const mark=el('span','certainty '+stage.status,certaintyLabel(stage.status));if(stageTags[stage.status])mark.title=stageTags[stage.status][1];kicker.append(mark);}
   host.append(kicker);
   const methods=stage.methods||[];
   if(stage.parent&&stage.data)host.append(el('p','workflow-context-data','Passes '+stage.data));

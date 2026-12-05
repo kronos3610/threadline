@@ -19,35 +19,34 @@
 </header>
 <section id="helpPanel" class="coverage-panel help-panel" tabindex="-1" role="region" aria-labelledby="instructionsTitle" hidden>
   <div class="help-heading"><h2 id="instructionsTitle">Instructions</h2><button id="helpClose" class="quiet-button" type="button" aria-label="Close instructions">Close</button></div>
-  <div class="instructions-tabs" role="group" aria-label="Instructions section"><button id="guideTab" type="button" aria-pressed="true" aria-controls="helpGuide">How to read</button><button id="coverageTab" type="button" aria-pressed="false" aria-controls="coveragePanel">Coverage</button></div>
+  <div class="instructions-tabs" role="group" aria-label="Instructions section"><button id="guideTab" type="button" aria-pressed="true" aria-controls="helpGuide">What to do</button><button id="coverageTab" type="button" aria-pressed="false" aria-controls="coveragePanel">Coverage</button></div>
   <div id="helpGuide">
-  <p><strong>Source only, not executed.</strong> Threadline reads your Python source. It never runs it, so every link below is what the code says, not what happened at runtime. Tests are linked the same way; they are not run and coverage is not measured.</p>
-  <h3>How sure a link is</h3>
+  <ol class="help-steps">
+    <li><button id="helpStart" class="help-step" type="button"><strong>Pick where to start</strong><span>Routes, commands, and files →</span></button></li>
+    <li><button id="helpPlan" class="help-step" type="button"><strong>Read what matters first</strong><span>The review plan puts functions that write at the top →</span></button></li>
+    <li><div class="help-step"><strong>Mark it reviewed</strong><span>The button under a method's name. <strong>Next unreviewed →</strong> takes you on.</span></div></li>
+  </ol>
+  <details class="help-fold"><summary>What the labels mean</summary>
   <dl class="legend">
     <dt><span class="certainty supported">Calls</span></dt><dd>The source names exactly one method.</dd>
-    <dt><span class="certainty possible">Probably calls</span></dt><dd>The likely target, but inheritance, decorators, or a reassignment could change it.</dd>
-    <dt><span class="certainty external">Library</span></dt><dd>Code outside this repository, such as the standard library or a dependency.</dd>
-    <dt><span class="certainty unknown">Can't tell</span></dt><dd>The target is decided at runtime, for example a callback or a dynamic attribute.</dd>
-  </dl>
-  <h3>Call map tags</h3>
-  <dl class="legend">
+    <dt><span class="certainty possible">Probably calls</span></dt><dd>The likely target; inheritance, a decorator, or a reassignment could change it. Shown dashed, or tagged <span class="stage-tag tag-possible">probably</span>.</dd>
+    <dt><span class="certainty external">Library</span></dt><dd>Code outside this repository.</dd>
+    <dt><span class="certainty unknown">Can't tell</span></dt><dd>The target is decided at runtime, such as a callback.</dd>
     <dt><span class="stage-tag tag-conditional">if</span></dt><dd>Runs only when a condition holds.</dd>
-    <dt><span class="stage-tag tag-later">later</span></dt><dd>Created now, runs later if at all (an unawaited coroutine or a generator).</dd>
-    <dt><span class="stage-tag tag-possible">probably</span></dt><dd>The likely target; inheritance or a reassignment could change it.</dd>
-    <dt><span class="stage-tag tag-unknown">can't tell</span></dt><dd>The target is decided at runtime.</dd>
+    <dt><span class="stage-tag tag-later">later</span></dt><dd>Created now, runs later if at all.</dd>
     <dt><span class="stage-tag">new object</span></dt><dd>Creates an object; its initializer runs.</dd>
   </dl>
-  <h3>Reading a method</h3>
-  <p>The summary lists what comes in, the functions it calls, what it changes, its effects outside the program (database, network, files, processes, logging, directly or through the project code it calls), what it returns, and what it raises. Calls also include methods on objects passed in, such as <code>db.commit</code> or <code>repository.save</code>; they are dashed when the target cannot be told from source. A dashed item is uncertain: a call that probably goes there, or a change a called function might make. Select a name to highlight every use; assignments show in bold. Select an underlined call, a test, or a caller to read it beside the code, and <strong>Open →</strong> to move into it. <strong>← Back</strong> returns.</p>
-  <h3>Marking a method as reviewed</h3>
-  <p>Once a method's code is shown, <strong>Mark reviewed</strong> records your name and the date in <code>.threadline/reviews.json</code> in the project. The record stops counting when the method's code changes, or when what it calls or affects changes. It says who marked the method and when, not that the code was understood. <code>threadline coverage</code> reports the reviewed share. A saved HTML file cannot record reviews.</p>
-  <p><strong>Review plan</strong> lists each endpoint or command with how much of the code it reaches has been reviewed, and puts functions that write to a database, the network, or files, or start processes, first. <strong>Next unreviewed →</strong> follows the same order. When comparing with a Git revision, the lines of a method that changed are marked in its code.</p>
-  <dl class="legend shortcuts">
-    <dt><kbd>/</kbd></dt><dd>Search</dd>
-    <dt><kbd>Esc</kbd></dt><dd>Clear the highlight, then close the side code</dd>
-    <dt><kbd>Backspace</kbd></dt><dd>Back along the path</dd>
-    <dt><kbd>?</kbd></dt><dd>Show or hide these instructions</dd>
-  </dl>
+  </details>
+  <details class="help-fold"><summary>Reading the code</summary>
+  <ul class="help-list">
+    <li>Select a name to highlight every use; assignments show in bold.</li>
+    <li>Select an underlined call, a test, or a caller to read it beside the code. <strong>Open →</strong> moves into it; <strong>← Back</strong> returns.</li>
+    <li>A review mark lapses when the code, or what it calls or affects, changes.</li>
+    <li>Hover a tag, a summary label, or a button to see what it means.</li>
+  </ul>
+  </details>
+  <p class="help-keys"><kbd>/</kbd> Search <kbd>Esc</kbd> Close side code <kbd>Backspace</kbd> Back <kbd>?</kbd> This panel</p>
+  <p class="help-more"><strong>Source only, not executed.</strong> Links show what the code says, not what ran. <a href="https://github.com/kronos3610/threadline/blob/main/docs/USING_THREADLINE.md" target="_blank" rel="noopener noreferrer">Full usage guide</a></p>
   </div>
   <div id="coveragePanel" class="coverage-section" tabindex="-1" role="region" aria-label="Source coverage" hidden></div>
 </section>

@@ -118,7 +118,13 @@ async function renderReviewMark(id, change) {
   showCoverage(record.coverage);
   if (!record.countable) { host.hidden = true; return; }
   const who = [record.reviewer && 'by ' + record.reviewer, record.reviewedAt && 'on ' + record.reviewedAt].filter(Boolean).join(' ');
-  const act = (label, action) => { const b = button(label, 'quiet-button', () => { b.disabled = true; renderReviewMark(id, action); }); return b; };
+  const act = (label, action) => {
+    const b = button(label, 'quiet-button', () => { b.disabled = true; renderReviewMark(id, action); });
+    b.title = action === 'mark'
+      ? 'Records your name and the date in .threadline/reviews.json. The mark lapses when this code, or what it calls or affects, changes. threadline coverage reports the reviewed share.'
+      : 'Remove the review record for this method';
+    return b;
+  };
   const status = el('span', 'review-status ' + record.status);
   if (record.status === 'reviewed') {
     status.textContent = 'Reviewed ' + who;
@@ -313,6 +319,15 @@ function highlightName(name, toggle = true) {
   announce(`${name}: ${hits.length} ${hits.length === 1 ? 'use' : 'uses'}${writes ? `, ${writes} assigned` : ''}.`);
 }
 
+// What each summary row lists; shown when its label is hovered. Dashed items are uncertain.
+const groupHelp = {
+  In: 'What the method receives',
+  Calls: 'Project functions it calls, and methods on objects passed in. Dashed: probably calls this, or the target cannot be told from source.',
+  Changes: 'What it assigns or mutates. Dashed: a change a called function might make.',
+  Returns: 'What it returns',
+  Raises: 'Exceptions it raises, directly or through the project code it calls',
+  Effects: 'Effects outside the program: database, network, files, processes, logging, directly or through the project code it calls. Dashed: possible, not certain.',
+};
 function chip(label, handler, title = '') {
   const item = button(label, 'cf-chip', handler);
   if (title) item.title = title;
@@ -323,7 +338,7 @@ function renderSummary(host, scope, data, calls, callees) {
   const group = (label, items, empty) => {
     const row = el('div', 'cf-group');
     row.dataset.kind = label.toLowerCase();
-    row.append(el('span', 'cf-label', label));
+    const name = el('span', 'cf-label', label); if (groupHelp[label]) name.title = groupHelp[label]; row.append(name);
     if (items.length) row.append(...items); else row.append(el('span', 'cf-none', empty));
     host.append(row);
     return row;
@@ -482,6 +497,7 @@ function renderContext(host, data, id) {
     loadTestList(tests, id);
     loadCallerList(callers, id);
   }
+  else renderNextSteps(host, id);
   if (data) {
     const models = el('section', 'cf-section cf-models');
     models.append(el('h2', '', 'Models'));
@@ -489,6 +505,30 @@ function renderContext(host, data, id) {
     host.append(models);
     renderDataModels(data, list, id, null, true);
   }
+}
+
+// A module or class body has no summary, tests, or callers, so the pane says where to go from here
+// instead of staying empty: the methods defined in the file, then the pages that list everything.
+async function renderNextSteps(host, id) {
+  const captured = model, scope = captured.scopes[id];
+  const section = el('section', 'cf-section cf-next'); section.id = 'cfNext';
+  section.append(el('h2', '', 'What to do here'),
+    el('p', 'source-peek', (scope.kind === 'module' ? 'A module body' : 'A class body') + ' has no summary, tests, or callers. Go on from here:'));
+  host.append(section);
+  let methods = [];
+  try { methods = await methodsInFile(scope.file, captured); } catch { /* The other steps still apply. */ }
+  if (captured !== model || state.scope !== id || !section.isConnected) return;
+  for (const row of methods.slice(0, 8)) section.append(listRow(row.name, `${scope.file}:${row.line}`, 'Defined in this file', () => chooseScope(row.id)));
+  if (methods.length > 8) section.append(el('p', 'source-peek', `+${methods.length - 8} more: use Next method › above the code.`));
+  // A page is offered only when it is known to have something: its tab shows a count once the catalog has loaded.
+  const page = (tab, label, detail, known = $(tab + ' .tab-count').textContent) => {
+    if (!$(tab).hidden && known) section.append(listRow(label, '', detail, () => $(tab).click()));
+  };
+  page('#reviewTab', 'Review plan', 'What to read first: functions that write come first', true);
+  page('#endpointsTab', 'Endpoints', 'Routes the program serves');
+  page('#commandsTab', 'Commands & tasks', 'Where the program starts');
+  page('#methodsTab', 'Modules & methods', 'Every file and what it defines', true);
+  section.append(listRow('Search', '', 'Find a route, command, or method (press /)', () => $('#search').focus()));
 }
 
 // A drawer heading: the title, then its count as a pill.

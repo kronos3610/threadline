@@ -37,6 +37,14 @@ function toggleHelp(open, section) {
 $('#helpButton').addEventListener('click', () => toggleHelp());
 $('#helpClose').addEventListener('click', () => toggleHelp(false));
 $('#guideTab').addEventListener('click', () => showInstructions('guide'));
+// The steps act: each closes the panel and opens the page it names. A page with nothing to show is skipped.
+function helpGo(...tabs) {
+  const tab = tabs.map(id => $(id)).find(item => !item.hidden);
+  toggleHelp(false);
+  if (tab) { tab.click(); tab.focus(); }
+}
+$('#helpStart').addEventListener('click', () => helpGo('#endpointsTab', '#commandsTab', '#methodsTab'));
+$('#helpPlan').addEventListener('click', () => helpGo('#reviewTab', '#methodsTab'));
 $('#coverageTab').addEventListener('click', () => showInstructions('coverage'));
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
