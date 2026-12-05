@@ -23,7 +23,7 @@ Each review updates the address bar to a link that describes the request, not
 the result:
 
 ```
-https://raman369ai.github.io/threadline/?repo=owner/name&ref=main&folder=src
+https://kronos3610.github.io/threadline/?repo=owner/name&ref=main&folder=src
 ```
 
 `ref` and `folder` are optional. `repo` also accepts a full GitHub URL. Opening a
@@ -35,7 +35,7 @@ After a review, **Copy link** and **Copy Markdown** provide the link and a READM
 badge. To add the badge to your own repository:
 
 ```markdown
-[![Explore in Threadline](https://img.shields.io/badge/Explore_in-Threadline-18634f)](https://raman369ai.github.io/threadline/?repo=owner/name)
+[![Explore in Threadline](https://img.shields.io/badge/Explore_in-Threadline-18634f)](https://kronos3610.github.io/threadline/?repo=owner/name)
 ```
 
 ## Run locally
@@ -68,7 +68,7 @@ The workflow `.github/workflows/pages.yml` builds, tests, and deploys this site.
    subsequent changes on `main` deploy automatically after its checks pass.
 4. Use the deployment URL reported by GitHub Actions. For this repository,
    without a custom domain, it is expected to be
-   `https://raman369ai.github.io/threadline/`.
+   `https://kronos3610.github.io/threadline/`.
 
 These are deployment instructions, not a statement that the site is already live.
 If using a different default branch, update the workflow's branch filter. Relative

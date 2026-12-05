@@ -33,7 +33,7 @@ candidate.
 
 The earlier CI-backed release evidence follows.
 
-[CI run 34922515651](https://github.com/Raman369AI/threadline/actions/runs/34922515651) passed for application/test commit `8c9d088`.
+[CI run 34922515651](https://github.com/kronos3610/threadline/actions/runs/34922515651) passed for application/test commit `8c9d088`.
 Reports and screenshots are retained in the `accessibility-ubuntu-latest` and
 `accessibility-macos-latest` artifacts.
 

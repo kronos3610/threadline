@@ -16,12 +16,12 @@ test('accepts public repo URLs and .git; rejects other hosts and ambiguous branc
   }
 });
 test('review links round-trip requests and reject unsafe parameters', () => {
-  const base = 'https://raman369ai.github.io/threadline/?old=1#top';
+  const base = 'https://kronos3610.github.io/threadline/?old=1#top';
   const link = reviewLink({owner:'owner', repo:'project', ref:'release/1.0', folder:'src/pkg'}, base);
-  assert.equal(link, 'https://raman369ai.github.io/threadline/?repo=owner%2Fproject&ref=release%2F1.0&folder=src%2Fpkg');
+  assert.equal(link, 'https://kronos3610.github.io/threadline/?repo=owner%2Fproject&ref=release%2F1.0&folder=src%2Fpkg');
   assert.deepEqual(linkRequest(new URL(link).search), {owner:'owner', repo:'project', ref:'release/1.0', folder:'src/pkg'});
   assert.deepEqual(linkRequest('?repo=https://github.com/o/r'), {owner:'o', repo:'r', ref:'', folder:''});
-  assert.equal(reviewLink({owner:'o', repo:'r'}, base), 'https://raman369ai.github.io/threadline/?repo=o%2Fr');
+  assert.equal(reviewLink({owner:'o', repo:'r'}, base), 'https://kronos3610.github.io/threadline/?repo=o%2Fr');
   assert.equal(linkRequest(''), null);
   assert.equal(linkRequest('?repo='), null);
   for (const search of ['?repo=o','?repo=o/r/tree/main','?repo=https://evil.test/o/r','?repo=o/r&folder=../x','?repo=o/r&ref=a%0Ab',`?repo=o/r&ref=${'a'.repeat(256)}`]) {

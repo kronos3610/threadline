@@ -2,7 +2,7 @@
 
 [Documentation home](README.md) · [Project home](../README.md)
 
-Earlier engineering gates passed in [CI run 34922515651](https://github.com/Raman369AI/threadline/actions/runs/34922515651) for commit `8c9d088`.
+Earlier engineering gates passed in [CI run 34922515651](https://github.com/kronos3610/threadline/actions/runs/34922515651) for commit `8c9d088`.
 The maintainer owns reviewer-session results and the final stable release decision.
 Version `0.2.0b8` is a beta prerelease; the three reviewer sessions remain pending.
 Each candidate must pass its own automated checks.

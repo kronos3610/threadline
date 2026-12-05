@@ -12,14 +12,14 @@
   },
   "preview": true,
   "pricing": "Free",
-  "homepage": "https://raman369ai.github.io/threadline/",
+  "homepage": "https://kronos3610.github.io/threadline/",
   "bugs": {
-    "url": "https://github.com/Raman369AI/threadline/issues"
+    "url": "https://github.com/kronos3610/threadline/issues"
   },
-  "qna": "https://github.com/Raman369AI/threadline/issues",
+  "qna": "https://github.com/kronos3610/threadline/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Raman369AI/threadline.git",
+    "url": "https://github.com/kronos3610/threadline.git",
     "directory": "vscode"
   },
   "engines": {

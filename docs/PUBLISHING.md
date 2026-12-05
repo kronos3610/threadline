@@ -6,7 +6,7 @@ Threadline publishes the `threadline-review` package through `.github/workflows/
 
 ## Configure Trusted Publishing once
 
-Commit and push the workflow to `Raman369AI/threadline` before creating the release. The release's tagged commit must contain the workflow and the code you intend to ship.
+Commit and push the workflow to `kronos3610/threadline` before creating the release. The release's tagged commit must contain the workflow and the code you intend to ship.
 
 In the GitHub repository's **Settings → Environments**, create an environment named `pypi`. If you configure deployment restrictions, allow the release tags you intend to publish. Any configured environment approval must complete before the publish job runs.
 
@@ -17,7 +17,7 @@ Use these values for this repository:
 | PyPI field | Value |
 | --- | --- |
 | PyPI project name, for a pending publisher | `threadline-review` |
-| Repository owner | `Raman369AI` |
+| Repository owner | `kronos3610` |
 | Repository name | `threadline` |
 | Workflow filename | `pypi.yml` |
 | Environment name | `pypi` |

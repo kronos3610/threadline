@@ -1,10 +1,10 @@
 # Threadline — Python code review and data flow visualization
 
-[![Explore in Threadline](https://img.shields.io/badge/Explore_in-Threadline-18634f)](https://raman369ai.github.io/threadline/?repo=Raman369AI/threadline&folder=threadline)
+[![Explore in Threadline](https://img.shields.io/badge/Explore_in-Threadline-18634f)](https://kronos3610.github.io/threadline/?repo=kronos3610/threadline&folder=threadline)
 
 **Review Python methods as code: what comes in, what it calls and changes, what it returns — with tests, callers, and models beside it.**
 
-[PyPI: threadline-review](https://pypi.org/project/threadline-review/) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=Raman369AI.threadline-review) · [Get started](https://github.com/Raman369AI/threadline/blob/main/docs/USING_THREADLINE.md) · [Documentation](https://github.com/Raman369AI/threadline/blob/main/docs/README.md) · [GitHub](https://github.com/Raman369AI/threadline) · [Report a bug](https://github.com/Raman369AI/threadline/issues)
+[PyPI: threadline-review](https://pypi.org/project/threadline-review/) · [VS Code extension](https://marketplace.visualstudio.com/items?itemName=Raman369AI.threadline-review) · [Get started](https://github.com/kronos3610/threadline/blob/main/docs/USING_THREADLINE.md) · [Documentation](https://github.com/kronos3610/threadline/blob/main/docs/README.md) · [GitHub](https://github.com/kronos3610/threadline) · [Report a bug](https://github.com/kronos3610/threadline/issues)
 
 Threadline opens your Python repository in a local browser, or writes it to one
 HTML file. Choose an endpoint, command, or method to read its code under a
@@ -30,7 +30,7 @@ python -m pip install --pre threadline-review
 threadline review /path/to/your/python-project
 ```
 
-Your browser opens the review automatically. If it does not, open the local address printed in the terminal. For virtual-environment setup, see the [installation guide](https://github.com/Raman369AI/threadline/blob/main/docs/USING_THREADLINE.md#install-from-pypi).
+Your browser opens the review automatically. If it does not, open the local address printed in the terminal. For virtual-environment setup, see the [installation guide](https://github.com/kronos3610/threadline/blob/main/docs/USING_THREADLINE.md#install-from-pypi).
 
 ### Generate a standalone HTML review
 
@@ -50,14 +50,14 @@ large codebases.
 
 ### Generate a review from a GitHub URL
 
-The [GitHub Pages prototype](https://raman369ai.github.io/threadline/) accepts a public repository URL,
+The [GitHub Pages prototype](https://kronos3610.github.io/threadline/) accepts a public repository URL,
 analyzes its Python source in your browser, and offers an interactive preview and
 HTML download. It uses the same analyzer through Pyodide, without a Python server.
-See the [setup guide](https://github.com/Raman369AI/threadline/blob/main/docs/GITHUB_PAGES.md)
+See the [setup guide](https://github.com/kronos3610/threadline/blob/main/docs/GITHUB_PAGES.md)
 to run it locally or deploy it with the included Pages workflow.
 This version supports a single source snapshot, without Git comparisons.
 Links such as `?repo=owner/name` start a review directly; after a review, copy the
-link or a README badge for your repository ([details](https://github.com/Raman369AI/threadline/blob/main/docs/GITHUB_PAGES.md#review-links-and-readme-badge)).
+link or a README badge for your repository ([details](https://github.com/kronos3610/threadline/blob/main/docs/GITHUB_PAGES.md#review-links-and-readme-badge)).
 
 ### Review inside VS Code
 
@@ -66,7 +66,7 @@ from the Visual Studio Marketplace, or run `code --install-extension Raman369AI.
 The extension preview opens the function at your cursor, workspace methods, or Git
 changes in an editor panel. It includes source jumps, stale-source notices, refresh,
 and standalone HTML export. It requires VS Code 1.95+ and Python 3.12+. See the
-[extension guide](https://github.com/Raman369AI/threadline/blob/main/vscode/README.md).
+[extension guide](https://github.com/kronos3610/threadline/blob/main/vscode/README.md).
 
 ## Read a method
 
@@ -99,7 +99,7 @@ The width and theme are remembered in your browser.
 | **Review plan** | Each endpoint, command, or task with how much of the code it reaches is reviewed. Functions that write to a database, the network, or files come first. Open an entry to choose a method, or start with the next unreviewed one. |
 
 Search is available across all three pages. Each link points to source evidence. Unresolved sources and effects remain
-visible as gaps rather than invented values. The [usage guide](https://github.com/Raman369AI/threadline/blob/main/docs/USING_THREADLINE.md)
+visible as gaps rather than invented values. The [usage guide](https://github.com/kronos3610/threadline/blob/main/docs/USING_THREADLINE.md)
 explains model references, navigation, and the limits of static data flow.
 
 ## Review a change
@@ -118,7 +118,7 @@ body changes. Current callers, historical callers, and possible impact are shown
 separately. These are direct source relationships, not a complete impact analysis.
 
 For source roots, exclusions, snapshot-pinned JSON queries, and evidence retrieval, see
-the [usage guide](https://github.com/Raman369AI/threadline/blob/main/docs/USING_THREADLINE.md).
+the [usage guide](https://github.com/kronos3610/threadline/blob/main/docs/USING_THREADLINE.md).
 
 ## Measure review coverage
 
@@ -146,7 +146,7 @@ files first. When comparing with a Git revision, a method's changed lines are ma
 `threadline hook install` adds an opt-in Git hook that holds a push (or, with `--on commit`,
 a commit) until the changed methods are marked: at a terminal it opens the review and
 continues once they are; in CI or under a coding agent it lists them and fails. See the
-[usage guide](https://github.com/Raman369AI/threadline/blob/main/docs/USING_THREADLINE.md#measure-review-coverage).
+[usage guide](https://github.com/kronos3610/threadline/blob/main/docs/USING_THREADLINE.md#measure-review-coverage).
 
 ## Understand the limits
 
@@ -161,13 +161,13 @@ syntax.
 
 This is a **beta**. Linux and macOS are tested with Python 3.12–3.14; Windows is experimental. Human reviewer sessions remain pending before a stable release.
 
-- [Capabilities and limits](https://github.com/Raman369AI/threadline/blob/main/docs/CAPABILITIES.md)
-- [Validation and platform coverage](https://github.com/Raman369AI/threadline/blob/main/docs/VALIDATION.md)
-- [Keyboard access and accessibility](https://github.com/Raman369AI/threadline/blob/main/docs/ACCESSIBILITY.md)
-- [Changelog](https://github.com/Raman369AI/threadline/blob/main/CHANGELOG.md)
+- [Capabilities and limits](https://github.com/kronos3610/threadline/blob/main/docs/CAPABILITIES.md)
+- [Validation and platform coverage](https://github.com/kronos3610/threadline/blob/main/docs/VALIDATION.md)
+- [Keyboard access and accessibility](https://github.com/kronos3610/threadline/blob/main/docs/ACCESSIBILITY.md)
+- [Changelog](https://github.com/kronos3610/threadline/blob/main/CHANGELOG.md)
 
 ## Contribute
 
-See the [contributor guide](https://github.com/Raman369AI/threadline/blob/main/CONTRIBUTING.md) for development and testing, and the [publishing guide](https://github.com/Raman369AI/threadline/blob/main/docs/PUBLISHING.md) for releases.
+See the [contributor guide](https://github.com/kronos3610/threadline/blob/main/CONTRIBUTING.md) for development and testing, and the [publishing guide](https://github.com/kronos3610/threadline/blob/main/docs/PUBLISHING.md) for releases.
 
-[MIT License](https://github.com/Raman369AI/threadline/blob/main/LICENSE) · [Security policy](https://github.com/Raman369AI/threadline/blob/main/SECURITY.md)
+[MIT License](https://github.com/kronos3610/threadline/blob/main/LICENSE) · [Security policy](https://github.com/kronos3610/threadline/blob/main/SECURITY.md)

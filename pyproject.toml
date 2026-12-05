@@ -14,10 +14,10 @@ classifiers = ["Development Status :: 4 - Beta", "Programming Language :: Python
 keywords = ["threadline", "python", "static-analysis", "code-review", "call-graph", "data-flow", "code-visualization", "html-report"]
 
 [project.urls]
-Homepage = "https://github.com/Raman369AI/threadline"
-Documentation = "https://github.com/Raman369AI/threadline/tree/main/docs"
-Repository = "https://github.com/Raman369AI/threadline"
-Issues = "https://github.com/Raman369AI/threadline/issues"
+Homepage = "https://github.com/kronos3610/threadline"
+Documentation = "https://github.com/kronos3610/threadline/tree/main/docs"
+Repository = "https://github.com/kronos3610/threadline"
+Issues = "https://github.com/kronos3610/threadline/issues"
 
 [project.optional-dependencies]
 browser-test = ["websocket-client>=1.7,<2", "selenium>=4.35,<5"]

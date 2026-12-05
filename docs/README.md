@@ -63,7 +63,7 @@ Threadline is currently a developer beta. These records explain what has been ch
 ## Contribute and get support
 
 - [Contributing](../CONTRIBUTING.md): development setup, checks, and contribution scope.
-- [Issue tracker](https://github.com/Raman369AI/threadline/issues): bugs and feature requests. Include your Threadline version and a minimal source example when possible.
+- [Issue tracker](https://github.com/kronos3610/threadline/issues): bugs and feature requests. Include your Threadline version and a minimal source example when possible.
 - [Security policy](../SECURITY.md): private vulnerability reporting and the source-only safety boundary.
 - [Changelog](../CHANGELOG.md): changes by version.
 - [MIT License](../LICENSE): reuse and distribution terms.

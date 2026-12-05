@@ -3,7 +3,7 @@
 [Documentation home](README.md) · [Project home](../README.md)
 
 The record below describes the 2026-09-14 validation of commit `8c9d088`, not the
-current checkout. [That CI run](https://github.com/Raman369AI/threadline/actions/runs/34922515651) passed. The current candidate has local checks recorded below; its cross-platform matrix and three first-time reviewer sessions remain pending.
+current checkout. [That CI run](https://github.com/kronos3610/threadline/actions/runs/34922515651) passed. The current candidate has local checks recorded below; its cross-platform matrix and three first-time reviewer sessions remain pending.
 
 ## Method data-flow candidate — 2026-09-24
 

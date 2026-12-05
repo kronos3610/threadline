@@ -23,7 +23,7 @@ The last command prints and opens a local address, normally <http://127.0.0.1:41
 For development or to try the bundled example:
 
 ```bash
-git clone https://github.com/Raman369AI/threadline.git
+git clone https://github.com/kronos3610/threadline.git
 cd threadline
 python3 -m venv .venv
 .venv/bin/python -m pip install .
