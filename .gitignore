@@ -31,9 +31,7 @@ dist/
 Thumbs.db
 
 # Local validation output
-artifacts/*.json
-artifacts/*.png
-!artifacts/.gitkeep
+artifacts/
 
 # Browser test dependencies
 node_modules/
