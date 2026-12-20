@@ -1,4 +1,5 @@
 """Structured and snapshot-pinned command line queries for source review."""
+
 from __future__ import annotations
 
 import argparse
@@ -21,15 +22,35 @@ from .service import SCHEMA_VERSION, SnapshotStore, ThreadlineError, _page, _sna
 SESSION_FORMAT = "threadline-snapshot-1"
 MAX_SESSION_BYTES = 256 * 1024 * 1024
 CHANGE_CATEGORIES = (
-    "files", "changedMethods", "renamedMethods", "previousMethods",
-    "previousRenamedMethods", "knownCallers", "baselineCallers",
-    "possibleImpact", "unassessedChanges", "parseErrors",
+    "files",
+    "changedMethods",
+    "renamedMethods",
+    "previousMethods",
+    "previousRenamedMethods",
+    "knownCallers",
+    "baselineCallers",
+    "possibleImpact",
+    "unassessedChanges",
+    "parseErrors",
 )
 logger = logs.get_logger(__name__)
 
 COMMANDS = {
-    "review", "snapshot", "summary", "inspect", "symbols", "workflow",
-    "method", "scope", "branch", "source", "diagnostics", "changes", "dataflow", "coverage", "hook",
+    "review",
+    "snapshot",
+    "summary",
+    "inspect",
+    "symbols",
+    "workflow",
+    "method",
+    "scope",
+    "branch",
+    "source",
+    "diagnostics",
+    "changes",
+    "dataflow",
+    "coverage",
+    "hook",
 }
 
 
@@ -43,11 +64,14 @@ def _print_json(value: Any, *, compact: bool = False) -> None:
 
 
 def _error(operation: str | None, code: str, message: str, *, compact: bool = False) -> None:
-    _print_json({
-        "schemaVersion": SCHEMA_VERSION,
-        "operation": operation,
-        "error": {"code": code, "message": message},
-    }, compact=compact)
+    _print_json(
+        {
+            "schemaVersion": SCHEMA_VERSION,
+            "operation": operation,
+            "error": {"code": code, "message": message},
+        },
+        compact=compact,
+    )
 
 
 class JSONArgumentParser(argparse.ArgumentParser):
@@ -79,15 +103,19 @@ def _parser() -> JSONArgumentParser:
 
     review = sub.add_parser("review", help="open a live review or export a standalone HTML file")
     review.add_argument("project", help="repository directory to review")
-    review.add_argument("--port", type=int, default=None,
-                        help="local port (default 4173, or any free port if 4173 is busy)")
+    review.add_argument(
+        "--port", type=int, default=None, help="local port (default 4173, or any free port if 4173 is busy)"
+    )
     review.add_argument("--no-open", action="store_true", help="do not open a browser")
     review.add_argument("--output", help="write a standalone HTML review and exit (no server)")
-    review.add_argument("--source-root", action="append",
-                        help="review only this subdirectory; repeat for several")
+    review.add_argument("--source-root", action="append", help="review only this subdirectory; repeat for several")
     review.add_argument("--exclude", action="append", help="skip this path; repeat for several")
-    review.add_argument("--file", action="append", dest="change_files",
-                        help="with --base, show changes only for this file; repeat for several")
+    review.add_argument(
+        "--file",
+        action="append",
+        dest="change_files",
+        help="with --base, show changes only for this file; repeat for several",
+    )
     review.add_argument("--base", help="show Python changes against this Git revision, e.g. HEAD or main")
 
     snapshot = sub.add_parser("snapshot", help="save a frozen source review for later queries")
@@ -128,8 +156,7 @@ def _parser() -> JSONArgumentParser:
     dataflow.add_argument("--symbol", required=True)
     dataflow.add_argument("--node", help="data-flow node ID to trace")
     dataflow.add_argument("--direction", choices=["both", "upstream", "downstream"], default="both")
-    dataflow.add_argument("--model-cursor", type=int, default=0,
-                          help="offset into referenced model definitions")
+    dataflow.add_argument("--model-cursor", type=int, default=0, help="offset into referenced model definitions")
     dataflow.add_argument("--detail", choices=["full", "references"], default="full")
 
     scope = sub.add_parser("scope", help="paged scope statements and branch controls")
@@ -161,18 +188,36 @@ def _parser() -> JSONArgumentParser:
     changes.add_argument("--category", choices=CHANGE_CATEGORIES, default="files")
 
     coverage = sub.add_parser(
-        "coverage", help="share of function and method lines a person has marked as reviewed",
+        "coverage",
+        help="share of function and method lines a person has marked as reviewed",
     )
     coverage.add_argument("project", help="repository directory")
-    coverage.add_argument("--fail-under", type=_percentage, metavar="PERCENT",
-                          help=f"exit {review_coverage.EXIT_UNDER_THRESHOLD} when coverage is below this percentage")
+    coverage.add_argument(
+        "--fail-under",
+        type=_percentage,
+        metavar="PERCENT",
+        help=f"exit {review_coverage.EXIT_UNDER_THRESHOLD} when coverage is below this percentage",
+    )
     coverage.add_argument("--base", help="count only functions changed since this Git revision, e.g. origin/main")
-    coverage.add_argument("--only", choices=["writes"],
-                          help="count only functions that write to a database, the network, files, or start processes")
-    coverage.add_argument("--mark", action="append", default=[], metavar="SYMBOL",
-                          help="record a review of this function or method as it is now; repeat for several")
-    coverage.add_argument("--unmark", action="append", default=[], metavar="SYMBOL",
-                          help="remove the recorded review of this function or method; repeat for several")
+    coverage.add_argument(
+        "--only",
+        choices=["writes"],
+        help="count only functions that write to a database, the network, files, or start processes",
+    )
+    coverage.add_argument(
+        "--mark",
+        action="append",
+        default=[],
+        metavar="SYMBOL",
+        help="record a review of this function or method as it is now; repeat for several",
+    )
+    coverage.add_argument(
+        "--unmark",
+        action="append",
+        default=[],
+        metavar="SYMBOL",
+        help="remove the recorded review of this function or method; repeat for several",
+    )
     coverage.add_argument("--reviewer", help="name recorded with --mark (default: git config user.name)")
     coverage.add_argument("--ledger", help=f"review record file (default: PROJECT/{review_coverage.DEFAULT_LEDGER})")
     coverage.add_argument("--source-root", action="append")
@@ -183,21 +228,29 @@ def _parser() -> JSONArgumentParser:
     hook = sub.add_parser("hook", help="hold a Git commit or push until changed methods are marked as reviewed")
     actions = hook.add_subparsers(dest="action", required=True)
     for name, description in (
-        ("install", "write the Git hook"), ("uninstall", "remove the Git hook"),
+        ("install", "write the Git hook"),
+        ("uninstall", "remove the Git hook"),
         ("run", "check now; this is what the installed hook calls"),
     ):
         action = actions.add_parser(name, help=description)
-        action.add_argument("--on", choices=["push", "commit"], default="push",
-                            help="check when pushing (default) or at every commit")
+        action.add_argument(
+            "--on", choices=["push", "commit"], default="push", help="check when pushing (default) or at every commit"
+        )
         if name == "run":
             action.add_argument("--project", default=".")
         else:
             action.add_argument("project", nargs="?", default=".", help="repository directory")
         if name != "uninstall":
-            action.add_argument("--fail-under", type=_percentage, default=100.0, metavar="PERCENT",
-                                help="reviewed share of changed function and method lines required (default 100)")
-            action.add_argument("--base", help="compare with this Git revision instead of HEAD (commit) "
-                                               "or what the remote has (push)")
+            action.add_argument(
+                "--fail-under",
+                type=_percentage,
+                default=100.0,
+                metavar="PERCENT",
+                help="reviewed share of changed function and method lines required (default 100)",
+            )
+            action.add_argument(
+                "--base", help="compare with this Git revision instead of HEAD (commit) or what the remote has (push)"
+            )
     # Accepted before or after the command name, so `threadline review . --log-level debug` works.
     for target in (parser, *sub.choices.values(), *actions.choices.values()):
         logs.add_arguments(target)
@@ -239,17 +292,18 @@ def _coverage(args: argparse.Namespace) -> int:
 
 def _resolve(model: dict[str, Any], selector: str) -> dict[str, Any]:
     choices = [
-        scope for scope in model["scopes"].values()
-        if selector in (
-            scope["id"], scope["qualified"],
+        scope
+        for scope in model["scopes"].values()
+        if selector
+        in (
+            scope["id"],
+            scope["qualified"],
             f"{scope['module']}:{scope['qualified']}",
             f"{scope['module']}:{scope['name']}",
         )
     ]
     if len(choices) != 1:
-        raise ThreadlineError(
-            f"symbol must identify exactly one definition; found {len(choices)} for {selector!r}"
-        )
+        raise ThreadlineError(f"symbol must identify exactly one definition; found {len(choices)} for {selector!r}")
     return choices[0]
 
 
@@ -257,8 +311,7 @@ def _resolve_query_symbol(model: dict[str, Any], selector: str, args: argparse.N
     selected = _resolve(model, selector)
     if not args.session and not args.snapshot and selector == selected["id"]:
         raise ThreadlineError(
-            "--snapshot is required to follow a symbol ID in a live project; "
-            "use its snapshotId or a saved --session"
+            "--snapshot is required to follow a symbol ID in a live project; use its snapshotId or a saved --session"
         )
     return selected
 
@@ -267,9 +320,7 @@ def _analysis(model: dict[str, Any]) -> AnalysisCompleteness:
     coverage = model["coverage"]
     skipped = max(0, coverage.get("discovered", 0) - coverage.get("files", 0))
     errors = len(model["errors"])
-    configuration_errors = sum(
-        issue.get("kind") == "configuration" for issue in model["errors"]
-    )
+    configuration_errors = sum(issue.get("kind") == "configuration" for issue in model["errors"])
     return {
         "complete": errors == 0 and skipped == 0,
         "parsedFiles": coverage.get("files", 0),
@@ -307,14 +358,18 @@ def _evidence_references(value: Any) -> Any:
 
 
 def _envelope(
-    operation: str, model: dict[str, Any], result: dict[str, Any], *, detail: str = "full",
+    operation: str,
+    model: dict[str, Any],
+    result: dict[str, Any],
+    *,
+    detail: str = "full",
 ) -> ResponseEnvelope:
     pages = _pages(result)
-    if operation == 'dataflow':
-        pages['models'] = {
-            'total': result['modelTotal'],
-            'nextCursor': result['nextModelOffset'],
-            'omitted': max(0, result['modelTotal'] - result['modelCursor'] - len(result['models'])),
+    if operation == "dataflow":
+        pages["models"] = {
+            "total": result["modelTotal"],
+            "nextCursor": result["nextModelOffset"],
+            "omitted": max(0, result["modelTotal"] - result["modelCursor"] - len(result["models"])),
         }
     return {
         "schemaVersion": model["schemaVersion"],
@@ -342,8 +397,12 @@ def _write_session(store: SnapshotStore, output: str) -> None:
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=target.parent,
-            prefix=".threadline-snapshot-", suffix=".tmp", delete=False,
+            mode="w",
+            encoding="utf-8",
+            dir=target.parent,
+            prefix=".threadline-snapshot-",
+            suffix=".tmp",
+            delete=False,
         ) as stream:
             temporary = Path(stream.name)
             os.chmod(temporary, 0o600)
@@ -406,24 +465,20 @@ def _store(args: argparse.Namespace) -> SnapshotStore:
 
 def _selected_model(store: SnapshotStore, requested: str | None) -> dict[str, Any]:
     if requested and requested not in store._models:
-        raise ThreadlineError(
-            f"snapshot mismatch: selected {requested}, available {', '.join(store._models)}"
-        )
+        raise ThreadlineError(f"snapshot mismatch: selected {requested}, available {', '.join(store._models)}")
     return store.model(requested)
 
 
 def _change_page(changes: dict[str, Any], category: str, cursor: int, limit: int) -> dict[str, Any]:
     if category == "parseErrors":
-        rows = [
-            {"side": side, **row}
-            for side, errors in changes.get("parseErrors", {}).items()
-            for row in errors
-        ]
+        rows = [{"side": side, **row} for side, errors in changes.get("parseErrors", {}).items() for row in errors]
     else:
         rows = changes.get(category, [])
     if not isinstance(rows, list):
         raise ThreadlineError(f"change category is unavailable: {category}")
-    counts = {name: len(value) for name, value in changes.items() if name in CHANGE_CATEGORIES and isinstance(value, list)}
+    counts = {
+        name: len(value) for name, value in changes.items() if name in CHANGE_CATEGORIES and isinstance(value, list)
+    }
     counts["parseErrors"] = sum(len(value) for value in changes.get("parseErrors", {}).values())
     return {
         "base": changes["base"],
@@ -447,11 +502,10 @@ def _query(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
             "--snapshot is required for a later page from a live project; "
             "use the snapshotId from the first page or a saved --session"
         )
-    if (not args.session and args.command == 'dataflow'
-            and args.model_cursor > 0 and not args.snapshot):
+    if not args.session and args.command == "dataflow" and args.model_cursor > 0 and not args.snapshot:
         raise ThreadlineError(
-            '--snapshot is required for a later model page from a live project; '
-            'use the overview result\'s snapshotId or a saved --session'
+            "--snapshot is required for a later model page from a live project; "
+            "use the overview result's snapshotId or a saved --session"
         )
     if not args.session and not args.snapshot:
         if args.command == "source" and args.evidence:
@@ -481,7 +535,9 @@ def _query(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
 
     if args.command == "summary":
         result = store.summary(
-            snapshot_id=snapshot_id, cursor=page["cursor"], limit=page["limit"],
+            snapshot_id=snapshot_id,
+            cursor=page["cursor"],
+            limit=page["limit"],
         )
     elif args.command in ("inspect", "symbols"):
         if args.command == "inspect" and args.entrypoint:
@@ -497,9 +553,14 @@ def _query(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
         result = store.get_method(selected["id"], snapshot_id=snapshot_id, **page)
     elif args.command == "dataflow":
         selected = _resolve_query_symbol(model, args.symbol, args)
-        result = store.get_dataflow(selected["id"], snapshot_id=snapshot_id,
-                                    node_id=args.node, direction=args.direction,
-                                    model_cursor=args.model_cursor, **page)
+        result = store.get_dataflow(
+            selected["id"],
+            snapshot_id=snapshot_id,
+            node_id=args.node,
+            direction=args.direction,
+            model_cursor=args.model_cursor,
+            **page,
+        )
     elif args.command == "scope":
         selected = _resolve_query_symbol(model, args.symbol, args)
         result = store.get_scope(selected["id"], snapshot_id=snapshot_id, shallow=args.shallow, **page)
@@ -508,8 +569,11 @@ def _query(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
         result = store.get_branch(selected["id"], args.operation, args.arm, snapshot_id=snapshot_id, **page)
     elif args.command == "source":
         result = store.get_source(
-            snapshot_id=snapshot_id, evidence=args.evidence, file=args.file,
-            start=args.start, end=args.end,
+            snapshot_id=snapshot_id,
+            evidence=args.evidence,
+            file=args.file,
+            start=args.start,
+            end=args.end,
         )
     elif args.command == "diagnostics":
         result = store.diagnostics(snapshot_id=snapshot_id, category=args.category, **page)
@@ -543,7 +607,9 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
     args = parser.parse_args(values)
     try:
         logs.configure(
-            getattr(args, "log_level", None), getattr(args, "log_file", None), getattr(args, "log_format", None),
+            getattr(args, "log_level", None),
+            getattr(args, "log_file", None),
+            getattr(args, "log_format", None),
         )
     except (ValueError, OSError) as exc:
         parser.error(f"cannot set up logging: {exc}")
@@ -560,12 +626,17 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
 
                 if not Path(args.output).expanduser().resolve().parent.is_dir():
                     # Fail before an analysis that can take a minute.
-                    raise ThreadlineError(f"--output folder does not exist: {Path(args.output).expanduser().resolve().parent}")
+                    raise ThreadlineError(
+                        f"--output folder does not exist: {Path(args.output).expanduser().resolve().parent}"
+                    )
                 store = SnapshotStore(args.project, source_roots=args.source_root, exclude=args.exclude)
                 store.refresh()
                 if args.base:
                     store.current["changes"] = review_changes(
-                        store.root, args.base, args.change_files, store,
+                        store.root,
+                        args.base,
+                        args.change_files,
+                        store,
                     )
                 _warn_if_empty(store)
                 output = write_html(store, args.output)
@@ -574,14 +645,19 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
                     webbrowser.open(output.as_uri())
                 return 0
             server = make_server(
-                args.project, port=4173 if args.port is None else args.port, base=args.base,
-                source_roots=args.source_root, exclude=args.exclude,
-                change_files=args.change_files, any_port_if_busy=args.port is None,
+                args.project,
+                port=4173 if args.port is None else args.port,
+                base=args.base,
+                source_roots=args.source_root,
+                exclude=args.exclude,
+                change_files=args.change_files,
+                any_port_if_busy=args.port is None,
             )
             _warn_if_empty(server.threadline_store)
             url = f"http://127.0.0.1:{server.server_address[1]}/"
-            print(f"Threadline is reviewing {Path(args.project).resolve()}\nOpen {url}\n"
-                  "Press Ctrl+C to stop.", flush=True)
+            print(
+                f"Threadline is reviewing {Path(args.project).resolve()}\nOpen {url}\nPress Ctrl+C to stop.", flush=True
+            )
             if not args.no_open:
                 webbrowser.open(url)
             try:
@@ -597,7 +673,10 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
             store.refresh()
             if args.base:
                 store.current["changes"] = review_changes(
-                    store.root, args.base, args.change_files, store,
+                    store.root,
+                    args.base,
+                    args.change_files,
+                    store,
                 )
             _write_session(store, args.output)
             model = store.current
@@ -620,8 +699,11 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
                 return review_hook.run(args.project, args.on, args.fail_under, args.base, pushed)
             if args.action == "install":
                 target = review_hook.install(args.project, args.on, args.fail_under, args.base)
-                print(f"Installed {target}\nA {args.on} now waits until changed functions and methods are "
-                      f"marked as reviewed. Skip once with `git {args.on} --no-verify`.", flush=True)
+                print(
+                    f"Installed {target}\nA {args.on} now waits until changed functions and methods are "
+                    f"marked as reviewed. Skip once with `git {args.on} --no-verify`.",
+                    flush=True,
+                )
             else:
                 print(f"Removed {review_hook.uninstall(args.project, args.on)}", flush=True)
             return 0
@@ -663,5 +745,8 @@ def _review_error(message: str, code: int) -> int:
 
 def _warn_if_empty(store: SnapshotStore) -> None:
     if not store.current["coverage"].get("discovered", 0):
-        print("threadline: warning: no Python files found; check the path, --source-root, and --exclude",
-              file=sys.stderr, flush=True)
+        print(
+            "threadline: warning: no Python files found; check the path, --source-root, and --exclude",
+            file=sys.stderr,
+            flush=True,
+        )

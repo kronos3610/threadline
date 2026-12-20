@@ -22,6 +22,7 @@ Issues = "https://github.com/kronos3610/threadline/issues"
 [project.optional-dependencies]
 browser-test = ["websocket-client>=1.7,<2", "selenium>=4.35,<5"]
 typecheck = ["mypy>=1.16,<2"]
+lint = ["ruff>=0.17.8,<0.18"]
 
 [project.scripts]
 threadline = "threadline.cli:main"
@@ -32,3 +33,32 @@ packages = ["threadline", "threadline.static"]
 
 [tool.setuptools.package-data]
 "threadline.static" = ["*.html", "*.js", "*.css"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# Analyzed as input by the tests, which assert their exact lines and deliberate defects.
+extend-exclude = ["example", "tests/fixtures"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle and pyflakes
+    "I",            # import order
+    "B",            # likely bugs
+    "UP",           # syntax older than the supported Python
+    "C4",           # comprehensions
+    "LOG", "G",     # logging calls
+    "T20",          # print outside the command line
+]
+ignore = [
+    "E501",  # the formatter wraps code; long strings and comments stay whole
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Standard output is the product of these: command results, hook messages, and scripts.
+"threadline/agent_cli.py" = ["T20"]
+"threadline/hook.py" = ["T20"]
+"scripts/*" = ["T20"]
+"tests/*" = ["T20"]
+"test_*.py" = ["T20"]
+"vscode/python/runner.py" = ["T20"]

@@ -11,16 +11,24 @@ from __future__ import annotations
 from typing import Any, Literal, NotRequired, TypedDict
 
 
-TargetStatus = Literal['supported', 'possible', 'external', 'unknown']
-ExpansionStatus = Literal['recursive', 'truncated']
+TargetStatus = Literal["supported", "possible", "external", "unknown"]
+ExpansionStatus = Literal["recursive", "truncated"]
 ReasonCode = Literal[
-    'source_definition', 'external_source', 'unresolved_target',
-    'untyped_instance_attribute', 'untyped_call_result', 'inferred_receiver',
-    'dynamic_method_dispatch', 'local_binding', 'comprehension_binding',
-    'binding_not_established',
-    'descriptor_result',
-    'constructor_dispatch', 'unreachable_source', 'recursive_expansion',
-    'event_route_candidate',
+    "source_definition",
+    "external_source",
+    "unresolved_target",
+    "untyped_instance_attribute",
+    "untyped_call_result",
+    "inferred_receiver",
+    "dynamic_method_dispatch",
+    "local_binding",
+    "comprehension_binding",
+    "binding_not_established",
+    "descriptor_result",
+    "constructor_dispatch",
+    "unreachable_source",
+    "recursive_expansion",
+    "event_route_candidate",
 ]
 
 
@@ -48,9 +56,9 @@ class ArgumentBinding(TypedDict):
 
 
 class ReceiverBinding(TypedDict):
-    mode: Literal['construction', 'implicit', 'explicit', 'not-applicable']
+    mode: Literal["construction", "implicit", "explicit", "not-applicable"]
     expression: str | None
-    certainty: Literal['possible', 'syntax', 'not-applicable']
+    certainty: Literal["possible", "syntax", "not-applicable"]
 
 
 class ExecutionContext(TypedDict):
