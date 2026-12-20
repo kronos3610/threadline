@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 import threading
+import time
 from collections import OrderedDict, deque
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -15,6 +16,9 @@ from .analyzer import analyze, AnalysisLimitError
 from .templates import attach_template_assets
 from .workflows import generic_workflow, suggested_entrypoints, workflow_catalog
 from . import overview, testlinks
+from .logs import get_logger
+
+logger = get_logger(__name__)
 
 SCHEMA_VERSION = "1.2"
 MAX_PAGE = 100
@@ -251,9 +255,13 @@ class SnapshotStore:
         self._test_lock = threading.Lock()
 
     def refresh(self) -> dict[str, Any]:
+        started = time.monotonic()
+        logger.debug('analyzing %s (source roots: %s, exclude: %s)', self.root, self.source_roots, self.exclude)
         try:
             model = analyze(self.root, source_roots=self.source_roots, exclude=self.exclude)
         except (AnalysisLimitError, RecursionError) as exc:
+            logger.warning('analysis of %s stopped after %.2fs: %s', self.root, time.monotonic() - started,
+                           exc or 'source nesting exceeds analysis budget')
             raise ThreadlineError(str(exc) or 'Source nesting exceeds analysis budget') from exc
         attach_template_assets(model, self.root)
         snapshot_id = _snapshot_id(model)
@@ -269,6 +277,10 @@ class SnapshotStore:
             model = self._models[snapshot_id]
         self.current_id = snapshot_id
         self._trim()
+        coverage = model.get('coverage', {})
+        logger.info('analyzed %s in %.2fs: snapshot %s, %d of %d Python files read, %d definitions, %d parse errors',
+                    self.root, time.monotonic() - started, snapshot_id, coverage.get('files', 0),
+                    coverage.get('discovered', 0), coverage.get('definitions', 0), len(model.get('errors', [])))
         return model
 
     def retain(self, model: dict[str, Any]) -> str:
@@ -288,6 +300,7 @@ class SnapshotStore:
         while len(self._models) > self.retention:
             expired = next((item for item in self._order if item != self.current_id), None)
             if expired is None: break
+            logger.debug('dropping snapshot %s (retention %d)', expired, self.retention)
             self._order.remove(expired); self._models.pop(expired, None)
             self._evidence.pop(expired, None)
             self._registered_evidence.pop(expired, None)

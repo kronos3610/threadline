@@ -8,11 +8,14 @@ from importlib.resources import files
 from pathlib import Path
 
 from .dataflow import build_dataflow
+from .logs import get_logger
 from .service import (
     SnapshotStore, ThreadlineError, _portable_evidence_ids, _source_info,
     _template_summary, add_evidence_ids,
 )
 from .workflows import generic_workflow
+
+logger = get_logger(__name__)
 
 MAX_HTML_BYTES = 256 * 1024 * 1024
 
@@ -155,6 +158,7 @@ def write_html(store: SnapshotStore, output: str | Path) -> Path:
                 write('<script>\n' + script + '\n</script>\n')
             write('</body>' + suffix)
         os.replace(temporary, target)
+        logger.info('wrote HTML review %s (%d bytes, %d snapshots)', target, size, len(store._models))
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

@@ -19,6 +19,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from .logs import get_logger
 from .service import ThreadlineError
 from .testlinks import is_test_file
 
@@ -31,6 +32,8 @@ WRITE_CATEGORIES = ("db", "network", "file", "process")
 OTHER_ENTRY = "other"
 # Exit status for a result under --fail-under; 1 and 2 already mean I/O and query errors.
 EXIT_UNDER_THRESHOLD = 4
+
+logger = get_logger(__name__)
 
 
 def _digest(value: str) -> str:
@@ -95,6 +98,7 @@ def write_ledger(path: Path, reviews: dict[str, dict[str, Any]]) -> None:
                       ensure_ascii=False, indent=2, sort_keys=True)
             stream.write("\n")
         os.replace(temporary, path)
+        logger.info("wrote review ledger %s (%d reviews)", path, len(reviews))
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -105,7 +109,8 @@ def default_reviewer(root: Path) -> str | None:
         result = subprocess.run(
             ["git", "config", "user.name"], cwd=root, capture_output=True, text=True, timeout=10,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.debug("git config user.name failed: %s: %s", type(exc).__name__, exc)
         return None
     return result.stdout.strip() or None
 
@@ -383,6 +388,8 @@ def set_review(store: Any, symbol: str, snapshot_id: str | None, action: str) ->
     else:
         unmark(reviews, [scope])
     write_ledger(path, reviews)
+    logger.info("%s review of %s at snapshot %s", "recorded" if action == "mark" else "removed",
+                symbol, model["snapshotId"])
     return review_state(store, symbol, snapshot_id)
 
 

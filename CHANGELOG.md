@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Add diagnostic logging. `--log-level debug|info|warning|error`, `--log-file PATH`, and
+  `--log-format text|json` are accepted by every command, before or after its name, and fall back
+  to `THREADLINE_LOG_LEVEL`, `THREADLINE_LOG_FILE`, and `THREADLINE_LOG_FORMAT`. Diagnostics go to
+  standard error or the file, never to standard output, and the default level (`warning`) prints
+  nothing on a normal run. `info` reports each analysis, refresh, ledger write, hook decision, and
+  HTML export with its duration; `debug` adds one line per HTTP request and Git call and the
+  traceback behind a reported error. As a library, Threadline logs to the `threadline` logger and
+  stays silent until the application configures it.
+- The live review server reports a failed request through the logger and no longer prints a
+  traceback when a browser closes a connection early.
+- Check Python sources with Ruff (lint and format) in CI; `pip install '.[lint]'` installs the
+  pinned version.
+
 ## 0.2.0b8 — 2026-12-03
 
 - Add `threadline coverage`: the share of function and method lines a person has marked as

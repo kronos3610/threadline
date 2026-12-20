@@ -19,11 +19,14 @@ from urllib.parse import quote
 
 from . import coverage as review_coverage
 from .changes import review_changes
+from .logs import get_logger
 from .service import SnapshotStore, ThreadlineError
 
 MARKER = "# threadline-review-hook"
 EVENTS = {"commit": "pre-commit", "push": "pre-push"}
 ZERO = "0" * 40
+
+logger = get_logger(__name__)
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -68,6 +71,7 @@ def install(project: str, on: str, fail_under: float, base: str | None) -> Path:
         encoding="utf-8",
     )
     target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    logger.info("installed %s hook at %s", EVENTS[on], target)
     return target
 
 
@@ -78,6 +82,7 @@ def uninstall(project: str, on: str) -> Path:
     if MARKER not in target.read_text(encoding="utf-8", errors="replace"):
         raise ThreadlineError(f"{target} was not written by Threadline; it is left in place")
     target.unlink()
+    logger.info("removed %s hook at %s", EVENTS[on], target)
     return target
 
 
@@ -165,6 +170,7 @@ def run(project: str, on: str, fail_under: float, base: str | None = None, pushe
     if base is None and on == "push":
         base, needed = push_base(root, pushed)
         if not needed:
+            logger.debug("push carries nothing to review; skipping the coverage check")
             return 0
     elif base is None:
         base = "HEAD"
@@ -176,6 +182,8 @@ def run(project: str, on: str, fail_under: float, base: str | None = None, pushe
     model = store.current
     ledger = review_coverage.ledger_path(root, None)
     result = review_coverage.report(model, review_coverage.read_ledger(ledger), review_changes(root, base, None, store))
+    logger.info("%s check against %s: %s%% of changed lines reviewed, %s%% required",
+                on, base, result["percent"], f"{fail_under:g}")
     if result["percent"] < fail_under:
         _say("threadline: changed code has not been marked as reviewed.\n")
         _say(review_coverage.render_text(result, fail_under))

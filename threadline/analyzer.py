@@ -14,6 +14,10 @@ import tokenize
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from .logs import get_logger
+
+logger = get_logger(__name__)
+
 EXCLUDED = {'.git', '.venv', 'venv', 'env', '__pycache__', 'node_modules', 'dist', 'build', '.tox', '.mypy_cache', '.pytest_cache'}
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 64 * 1024 * 1024
@@ -195,6 +199,7 @@ class Analyzer:
             self.configuration_manifest = {'present': present, 'hash': hashlib.sha256(configuration_raw).hexdigest() if configuration_raw is not None else None}
             if present:
                 self.configuration_manifest['error'] = type(exc).__name__ + ': ' + str(exc)
+                logger.warning('pyproject.toml could not be read: %s', self.configuration_manifest['error'])
                 self.errors.append({
                     'file': 'pyproject.toml',
                     'message': 'Configuration could not be read: ' + self.configuration_manifest['error'],
@@ -264,6 +269,7 @@ class Analyzer:
                             'hash': hashlib.sha256(raw).hexdigest() if raw is not None else None,
                             'status': 'error', 'error': type(exc).__name__ + ': ' + str(exc),
                         }
+                        logger.debug('could not read or parse %s: %s: %s', file, type(exc).__name__, exc)
                         self.errors.append({'file': file, 'message': parse_error_message(exc)}); continue
                     self.total_nodes += sum(1 for _ in ast.walk(tree))
                     if self.total_nodes > MAX_AST_NODES:

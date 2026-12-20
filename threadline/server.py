@@ -5,7 +5,9 @@ import errno
 import json
 import copy
 import secrets
+import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from socketserver import TCPServer
@@ -15,6 +17,9 @@ from .service import SnapshotStore, ThreadlineError
 from .changes import review_changes
 from .query_api import query_api, UnknownQuery
 from .coverage import set_review
+from .logs import get_logger
+
+logger = get_logger(__name__)
 
 ASSETS = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
           '/workflow.js': ('workflow.js', 'text/javascript'), '/method.js': ('method.js', 'text/javascript'),
@@ -38,6 +43,7 @@ class BoundedHTTPServer(ThreadingHTTPServer):
 
     def process_request(self, request, client_address):
         if not self.slots.acquire(blocking=False):
+            logger.warning('refused a request from %s: all 8 request slots are busy', client_address[0])
             try: request.sendall(b'HTTP/1.0 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n')
             finally: self.shutdown_request(request)
             return
@@ -45,6 +51,13 @@ class BoundedHTTPServer(ThreadingHTTPServer):
         except Exception:
             self.slots.release()
             raise
+
+    def handle_error(self, request, client_address):
+        # The default prints a traceback to standard error; a dropped connection is not worth one.
+        if isinstance(sys.exception(), (ConnectionError, TimeoutError)):
+            logger.debug('connection from %s ended early: %r', client_address[0], sys.exception())
+        else:
+            logger.exception('request from %s failed', client_address[0])
 
     def process_request_thread(self, request, client_address):
         try: super().process_request_thread(request, client_address)
@@ -66,7 +79,11 @@ def make_server(root, host='127.0.0.1', port=4173, retention=2, base=None, sourc
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
-            pass  # One line per API request would bury the review URL in the terminal.
+            # One line per API request would bury the review URL in the terminal, so these need --log-level debug.
+            logger.debug('%s %s', self.address_string(), format % args)
+
+        def log_error(self, format, *args):
+            logger.warning('%s %s', self.address_string(), format % args)
 
         def reply(self, code, body, content_type='application/json'):
             if not isinstance(body, bytes):
@@ -133,8 +150,10 @@ def make_server(root, host='127.0.0.1', port=4173, retention=2, base=None, sourc
                     with ledger_lock:
                         return self.reply(200, set_review(pinned, query.get('symbol', [''])[0], query.get('snapshot', [None])[0], query.get('action', [''])[0]))
                 except (ThreadlineError, ValueError, OSError) as exc:
+                    logger.warning('review of %s was not recorded: %s', query.get('symbol', [''])[0], exc)
                     return self.reply(400, {'error': str(exc)})
             if not lock.acquire(blocking=False): return self.reply(409, {'error': 'Refresh already in progress'})
+            started = time.monotonic()
             try:
                 candidate = SnapshotStore(root, retention=retention, source_roots=source_roots, exclude=exclude)
                 candidate._models = dict(store._models)
@@ -144,8 +163,11 @@ def make_server(root, host='127.0.0.1', port=4173, retention=2, base=None, sourc
                 enrich(candidate)
                 store = candidate
                 server.threadline_store = candidate
+                logger.info('refreshed to snapshot %s in %.2fs', candidate.current_id, time.monotonic() - started)
                 self.reply(200, candidate.summary())
             except (ThreadlineError, ValueError, OSError) as exc:
+                logger.warning('refresh failed after %.2fs; the previous snapshot stays: %s',
+                               time.monotonic() - started, exc)
                 self.reply(400, {'error': str(exc), 'notice': 'Previous snapshot is still available'})
             finally:
                 lock.release()
@@ -158,4 +180,5 @@ def make_server(root, host='127.0.0.1', port=4173, retention=2, base=None, sourc
         server = BoundedHTTPServer((host, 0), Handler)
     allowed_hosts.update({f'127.0.0.1:{server.server_port}', f'localhost:{server.server_port}'})
     server.threadline_store = store
+    logger.info('serving %s on http://127.0.0.1:%d/ (snapshot %s)', store.root, server.server_port, store.current_id)
     return server

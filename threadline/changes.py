@@ -11,11 +11,14 @@ import tokenize
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .logs import get_logger
 from .service import SnapshotStore, ThreadlineError, add_evidence_ids
 from .analyzer import EXCLUDED, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES
 from .templates import (MAX_TEMPLATE_ASSETS, MAX_TEMPLATE_FILE_BYTES,
                         MAX_TEMPLATE_TOTAL_BYTES, TEMPLATE_SUFFIXES,
                         literal_template_names)
+
+logger = get_logger(__name__)
 
 HUNK = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@')
 
@@ -199,11 +202,16 @@ MAX_GIT_BYTES = 64 * 1024 * 1024
 def _git_bytes(root, args, *, allowed_codes=(0,)):
     # Spool output to disk so a large Git object cannot exhaust Python memory.
     with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        started = time.monotonic()
         try:
             result = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-c', 'diff.external=', *args],
                                     cwd=root, stdout=output, stderr=errors, timeout=GIT_TIMEOUT_SECONDS)
         except (subprocess.TimeoutExpired, OSError) as exc:
+            logger.warning('git %s failed after %.2fs: %s: %s', args[0], time.monotonic() - started,
+                           type(exc).__name__, exc)
             raise ThreadlineError('Git query failed or exceeded its 30 second budget') from exc
+        logger.debug('git %s exited %d in %.2fs', ' '.join(map(str, args)), result.returncode,
+                     time.monotonic() - started)
         errors.seek(0)
         if result.returncode not in allowed_codes:
             raise ThreadlineError(errors.read(4096).decode(errors='replace').strip())

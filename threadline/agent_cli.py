@@ -11,6 +11,7 @@ import webbrowser
 from pathlib import Path
 from typing import Any, NoReturn
 
+from . import __version__, logs
 from . import coverage as review_coverage
 from .changes import review_changes
 from .schema import AnalysisCompleteness, ResponseEnvelope
@@ -24,6 +25,8 @@ CHANGE_CATEGORIES = (
     "previousRenamedMethods", "knownCallers", "baselineCallers",
     "possibleImpact", "unassessedChanges", "parseErrors",
 )
+logger = logs.get_logger(__name__)
+
 COMMANDS = {
     "review", "snapshot", "summary", "inspect", "symbols", "workflow",
     "method", "scope", "branch", "source", "diagnostics", "changes", "dataflow", "coverage", "hook",
@@ -195,6 +198,9 @@ def _parser() -> JSONArgumentParser:
                                 help="reviewed share of changed function and method lines required (default 100)")
             action.add_argument("--base", help="compare with this Git revision instead of HEAD (commit) "
                                                "or what the remote has (push)")
+    # Accepted before or after the command name, so `threadline review . --log-level debug` works.
+    for target in (parser, *sub.choices.values(), *actions.choices.values()):
+        logs.add_arguments(target)
     return parser
 
 
@@ -536,6 +542,13 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
     parser = _parser()
     args = parser.parse_args(values)
     try:
+        logs.configure(
+            getattr(args, "log_level", None), getattr(args, "log_file", None), getattr(args, "log_format", None),
+        )
+    except (ValueError, OSError) as exc:
+        parser.error(f"cannot set up logging: {exc}")
+    logger.debug("threadline %s: %s", __version__, " ".join(values))
+    try:
         if args.command == "review":
             print(
                 "Reading Python source… Large repositories can take up to one minute; "
@@ -620,11 +633,13 @@ def main(argv: list[str] | None = None, default_command: str | None = None) -> i
         )
         return 3 if args.strict_complete and not _analysis(model)["complete"] else 0
     except (ThreadlineError, ValueError, KeyError, TypeError) as exc:
+        logger.debug("%s failed", args.command, exc_info=True)
         if args.command == "review" or _plain_text(args):
             return _review_error(str(exc), 2)
         _error(args.command, "query_error", str(exc), compact=getattr(args, "compact", False))
         return 2
     except OSError as exc:
+        logger.debug("%s failed", args.command, exc_info=True)
         if _plain_text(args):
             return _review_error(str(exc), 1)
         if args.command == "review":
