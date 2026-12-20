@@ -3,6 +3,7 @@
 When a person is at the terminal the hook opens the live review and waits for the marks;
 otherwise (CI, an agent, a script) it lists what is unreviewed and fails.
 """
+
 from __future__ import annotations
 
 import os
@@ -13,17 +14,21 @@ import sys
 import threading
 import time
 import webbrowser
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import quote
 
 from . import coverage as review_coverage
 from .changes import review_changes
+from .logs import get_logger
 from .service import SnapshotStore, ThreadlineError
 
 MARKER = "# threadline-review-hook"
 EVENTS = {"commit": "pre-commit", "push": "pre-push"}
 ZERO = "0" * 40
+
+logger = get_logger(__name__)
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -54,8 +59,18 @@ def install(project: str, on: str, fail_under: float, base: str | None) -> Path:
             f"{target} already exists and was not written by Threadline; "
             f"add this line to it instead: threadline hook run --on {on} --fail-under {fail_under:g}"
         )
-    command = [Path(sys.executable).as_posix(), "-P", "-m", "threadline", "hook", "run", "--on", on,
-               "--fail-under", f"{fail_under:g}"]
+    command = [
+        Path(sys.executable).as_posix(),
+        "-P",
+        "-m",
+        "threadline",
+        "hook",
+        "run",
+        "--on",
+        on,
+        "--fail-under",
+        f"{fail_under:g}",
+    ]
     if base:
         command += ["--base", base]
     if root != repository.resolve():
@@ -68,6 +83,7 @@ def install(project: str, on: str, fail_under: float, base: str | None) -> Path:
         encoding="utf-8",
     )
     target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    logger.info("installed %s hook at %s", EVENTS[on], target)
     return target
 
 
@@ -78,6 +94,7 @@ def uninstall(project: str, on: str) -> Path:
     if MARKER not in target.read_text(encoding="utf-8", errors="replace"):
         raise ThreadlineError(f"{target} was not written by Threadline; it is left in place")
     target.unlink()
+    logger.info("removed %s hook at %s", EVENTS[on], target)
     return target
 
 
@@ -126,8 +143,9 @@ def _ledger_dirty(root: Path, ledger: Path) -> bool:
     return bool(_git(root, "status", "--porcelain", "--", str(ledger)).stdout.strip())
 
 
-def _wait_for_reviews(root: Path, base: str, fail_under: float, first: str,
-                      open_browser: Callable[[str], Any], poll: float) -> dict[str, Any]:
+def _wait_for_reviews(
+    root: Path, base: str, fail_under: float, first: str, open_browser: Callable[[str], Any], poll: float
+) -> dict[str, Any]:
     """Serve the review, open it on the first unreviewed method, and return once enough is marked."""
     from .server import make_server
 
@@ -136,15 +154,19 @@ def _wait_for_reviews(root: Path, base: str, fail_under: float, first: str,
     worker.start()
     try:
         url = f"http://127.0.0.1:{server.server_address[1]}/#{quote(first, safe='')}"
-        _say(f"\nOpening the review: {url}\nMark each changed method as reviewed; this continues by itself. "
-             "Press Ctrl+C to cancel.")
+        _say(
+            f"\nOpening the review: {url}\nMark each changed method as reviewed; this continues by itself. "
+            "Press Ctrl+C to cancel."
+        )
         open_browser(url)
         left = None
         while True:
             # The page's Refresh replaces the store, so read the one being served now.
             model = server.threadline_store.current
             result = review_coverage.report(
-                model, review_coverage.read_ledger(review_coverage.ledger_path(root, None)), model.get("changes"),
+                model,
+                review_coverage.read_ledger(review_coverage.ledger_path(root, None)),
+                model.get("changes"),
             )
             if result["percent"] >= fail_under:
                 return result
@@ -158,13 +180,23 @@ def _wait_for_reviews(root: Path, base: str, fail_under: float, first: str,
         worker.join()
 
 
-def run(project: str, on: str, fail_under: float, base: str | None = None, pushed: str = "", *,
-        ask: bool | None = None, open_browser: Callable[[str], Any] = webbrowser.open, poll: float = 1.0) -> int:
+def run(
+    project: str,
+    on: str,
+    fail_under: float,
+    base: str | None = None,
+    pushed: str = "",
+    *,
+    ask: bool | None = None,
+    open_browser: Callable[[str], Any] = webbrowser.open,
+    poll: float = 1.0,
+) -> int:
     """Check the changed methods; return the hook's exit status."""
     root = Path(project).resolve()
     if base is None and on == "push":
         base, needed = push_base(root, pushed)
         if not needed:
+            logger.debug("push carries nothing to review; skipping the coverage check")
             return 0
     elif base is None:
         base = "HEAD"
@@ -176,12 +208,21 @@ def run(project: str, on: str, fail_under: float, base: str | None = None, pushe
     model = store.current
     ledger = review_coverage.ledger_path(root, None)
     result = review_coverage.report(model, review_coverage.read_ledger(ledger), review_changes(root, base, None, store))
+    logger.info(
+        "%s check against %s: %s%% of changed lines reviewed, %s%% required",
+        on,
+        base,
+        result["percent"],
+        f"{fail_under:g}",
+    )
     if result["percent"] < fail_under:
         _say("threadline: changed code has not been marked as reviewed.\n")
         _say(review_coverage.render_text(result, fail_under))
         if not (interactive() if ask is None else ask):
-            _say(f"\nOpen `threadline review . --base {base}` and mark these, or run "
-                 f"`threadline coverage . --mark NAME`; then {on} again.")
+            _say(
+                f"\nOpen `threadline review . --base {base}` and mark these, or run "
+                f"`threadline coverage . --mark NAME`; then {on} again."
+            )
             return review_coverage.EXIT_UNDER_THRESHOLD
         try:
             result = _wait_for_reviews(root, base, fail_under, _pending(result)[0]["id"], open_browser, poll)
@@ -198,6 +239,8 @@ def run(project: str, on: str, fail_under: float, base: str | None = None, pushe
             _say(f"threadline: could not add {ledger} to the commit: {added.stderr.strip()}")
             return 1
         return 0
-    _say(f"threadline: the review record {ledger.relative_to(root)} has changes that are not committed, "
-         "so the push would not carry them.\nCommit that file, then push again.")
+    _say(
+        f"threadline: the review record {ledger.relative_to(root)} has changes that are not committed, "
+        "so the push would not carry them.\nCommit that file, then push again."
+    )
     return 1

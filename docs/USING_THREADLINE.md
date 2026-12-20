@@ -311,6 +311,31 @@ threadline changes --session /tmp/threadline-change.json --category knownCallers
 
 Change categories also include `changedMethods`, `renamedMethods`, `previousMethods`, `previousRenamedMethods`, `baselineCallers`, `possibleImpact`, and `parseErrors`. Caller lists establish direct source relationships only; they are not a complete transitive impact analysis. `inspect` remains available as a short form for symbol search or workflow selection.
 
+## Diagnose a run
+
+Every command accepts logging options, before or after the command name. Diagnostics go to standard
+error, so JSON on standard output stays parseable:
+
+```bash
+threadline review . --log-level info
+threadline summary . --log-level debug --log-format json 2> threadline.log
+threadline review . --log-level debug --log-file ~/threadline.log
+```
+
+| Level | What it adds |
+| --- | --- |
+| `warning` (default) | Nothing on a normal run; refused or failed requests, a failed refresh, a Git call that timed out |
+| `info` | One line per analysis, refresh, review mark, ledger write, hook decision, and HTML export, with durations |
+| `debug` | One line per HTTP request and Git call, each unreadable file, and the traceback behind a reported error |
+
+`THREADLINE_LOG_LEVEL`, `THREADLINE_LOG_FILE`, and `THREADLINE_LOG_FORMAT` set the same options where
+a flag cannot be passed, such as an installed Git hook. `--log-format json` writes one object per line
+with `time` (UTC), `level`, `logger`, `message`, and `exception` when there is one. Log lines can name
+files, symbols, and Git revisions of the reviewed project; they never contain its source text.
+
+When Threadline is imported as a library it logs to the standard `threadline` logger and prints
+nothing until the application attaches a handler, or calls `threadline.logs.configure()`.
+
 ## Validate public repositories
 
 The maintained corpus pins Flask, Requests, FastAPI, Celery, Django, OpenTelemetry, and Pants commits. See the [public repository validation record](ONLINE_VALIDATION.md) for the corpus and measured results. The runner clones source into a temporary directory and checks parsing, statement and call accounting, method inputs and outputs, branches, workflow pagination, uncertainty labels, original evidence retrieval, absence of target imports, and an unchanged Git working tree.

@@ -1,4 +1,5 @@
 """Review coverage counts only reviews whose code and reach are unchanged."""
+
 import contextlib
 import io
 import json
@@ -14,8 +15,8 @@ from urllib.request import Request, urlopen
 from threadline.changes import review_changes
 from threadline.cli import main
 from threadline.coverage import EXIT_UNDER_THRESHOLD, review_plan, review_state, set_review
-from threadline.service import SnapshotStore, ThreadlineError
 from threadline.server import make_server
+from threadline.service import SnapshotStore, ThreadlineError
 
 SOURCE = (
     "def helper(value):\n"
@@ -68,7 +69,8 @@ class ReviewCoverageTests(unittest.TestCase):
 
     def test_threshold_uses_the_exact_figure_not_the_rounded_one(self):
         (self.root / "app.py").write_text(
-            "def a():\n" + "    pass\n" * 4997 + "def b():\n    pass\n", encoding="utf-8",
+            "def a():\n" + "    pass\n" * 4997 + "def b():\n    pass\n",
+            encoding="utf-8",
         )
         status, output, _ = self.run_cli("--mark", "app:a", "--fail-under", "100")
         self.assertEqual(status, EXIT_UNDER_THRESHOLD)
@@ -136,8 +138,11 @@ class ReviewCoverageTests(unittest.TestCase):
         def git(*arguments):
             subprocess.run(
                 ["git", "-c", "user.name=tester", "-c", "user.email=tester@example.invalid", *arguments],
-                cwd=self.root, check=True, capture_output=True,
+                cwd=self.root,
+                check=True,
+                capture_output=True,
             )
+
         git("init", "-q")
         git("add", "app.py")
         git("commit", "-q", "-m", "initial")
@@ -177,8 +182,11 @@ class ReviewPageTests(unittest.TestCase):
             return json.load(response)
 
     def post(self, headers=None, **params):
-        request = Request(self.url + "/api/review?" + urlencode(params), method="POST",
-                          headers={"X-Threadline-Token": self.token} if headers is None else headers)
+        request = Request(
+            self.url + "/api/review?" + urlencode(params),
+            method="POST",
+            headers={"X-Threadline-Token": self.token} if headers is None else headers,
+        )
         with urlopen(request) as response:
             return json.load(response)
 
@@ -199,11 +207,15 @@ class ReviewPageTests(unittest.TestCase):
     def test_record_made_on_the_page_goes_stale_when_the_source_is_refreshed(self):
         self.post(symbol=self.ids["entry"], action="mark")
         (self.root / "app.py").write_text(SOURCE.replace("return 0", "return 1"), encoding="utf-8")
-        with urlopen(Request(self.url + "/api/reindex", method="POST",
-                             headers={"X-Threadline-Token": self.token})) as response:
+        with urlopen(
+            Request(self.url + "/api/reindex", method="POST", headers={"X-Threadline-Token": self.token})
+        ) as response:
             json.load(response)
-        entry = next(scope["id"] for scope in self.server.threadline_store.current["scopes"].values()
-                     if scope["qualified"] == "entry")
+        entry = next(
+            scope["id"]
+            for scope in self.server.threadline_store.current["scopes"].values()
+            if scope["qualified"] == "entry"
+        )
         record = self.get("/api/review", symbol=entry)
         self.assertEqual((record["status"], record["reason"]), ("stale", "its code changed"))
 
@@ -219,8 +231,11 @@ class ReviewPageTests(unittest.TestCase):
         attempts = (
             ({}, {"symbol": entry, "action": "mark"}, 403),
             ({"X-Threadline-Token": "wrong"}, {"symbol": entry, "action": "mark"}, 403),
-            ({"X-Threadline-Token": self.token, "Origin": "https://unrelated.example"},
-             {"symbol": entry, "action": "mark"}, 403),
+            (
+                {"X-Threadline-Token": self.token, "Origin": "https://unrelated.example"},
+                {"symbol": entry, "action": "mark"},
+                403,
+            ),
             (None, {"symbol": entry, "action": "approve"}, 400),
             (None, {"symbol": "missing", "action": "mark"}, 400),
         )
@@ -272,13 +287,23 @@ class ReviewPlanTests(unittest.TestCase):
         store = self.store()
         plan = review_plan(store)
         self.assertEqual(plan["totals"], {"methods": 5, "reviewedMethods": 0, "writes": 1, "reviewedWrites": 0})
-        self.assertEqual([(row["label"], row["methods"], row["writes"]) for row in plan["entries"]], [
-            ("POST /orders", 3, 1), ("GET /health", 1, 0), ("Not reached from an entry point", 1, 0),
-        ])
+        self.assertEqual(
+            [(row["label"], row["methods"], row["writes"]) for row in plan["entries"]],
+            [
+                ("POST /orders", 3, 1),
+                ("GET /health", 1, 0),
+                ("Not reached from an entry point", 1, 0),
+            ],
+        )
         detail = review_plan(store, entry=self.ids(store)["create"])
-        self.assertEqual([(row["symbol"], row["writes"]) for row in detail["methods"]], [
-            ("audit:record", ["file write"]), ("routes:create", []), ("routes:tidy", []),
-        ])
+        self.assertEqual(
+            [(row["symbol"], row["writes"]) for row in detail["methods"]],
+            [
+                ("audit:record", ["file write"]),
+                ("routes:create", []),
+                ("routes:tidy", []),
+            ],
+        )
 
     def test_next_unreviewed_follows_the_plan_and_reviewed_methods_sink(self):
         store = self.store()
@@ -287,26 +312,39 @@ class ReviewPlanTests(unittest.TestCase):
         self.assertEqual((queue["left"], queue["total"], queue["next"]["name"]), (5, 5, "audit:record"))
         self.assertEqual(queue["next"]["writes"], ["file write"])
         state = set_review(store, ids["record"], None, "mark")
-        self.assertEqual((state["writes"], state["queue"]["left"], state["queue"]["next"]["name"]),
-                         (["file write"], 4, "routes:create"))
+        self.assertEqual(
+            (state["writes"], state["queue"]["left"], state["queue"]["next"]["name"]),
+            (["file write"], 4, "routes:create"),
+        )
         detail = review_plan(store, entry=ids["create"])
         self.assertEqual(detail["methods"][-1]["symbol"], "audit:record")
         self.assertEqual(detail["totals"]["reviewedWrites"], 1)
 
     def test_without_routes_the_plan_starts_from_functions_nothing_calls(self):
-        (self.root / "routes.py").write_text("from audit import record\ndef job(event):\n    record(event)\n", encoding="utf-8")
+        (self.root / "routes.py").write_text(
+            "from audit import record\ndef job(event):\n    record(event)\n", encoding="utf-8"
+        )
         plan = review_plan(self.store())
-        self.assertEqual([row["label"] for row in plan["entries"]],
-                         ["job (nothing calls it)", "Not reached from an entry point"])
+        self.assertEqual(
+            [row["label"] for row in plan["entries"]], ["job (nothing calls it)", "Not reached from an entry point"]
+        )
 
     def test_change_review_plans_only_changed_methods_and_lists_changed_lines(self):
         def git(*arguments):
-            subprocess.run(["git", "-c", "user.name=tester", "-c", "user.email=tester@example.invalid", *arguments],
-                           cwd=self.root, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-c", "user.name=tester", "-c", "user.email=tester@example.invalid", *arguments],
+                cwd=self.root,
+                check=True,
+                capture_output=True,
+            )
+
         git("init", "-q")
         git("add", ".")
         git("commit", "-q", "-m", "initial")
-        (self.root / "routes.py").write_text(PLAN_SOURCE["routes.py"].replace("    return order\n", "    order = dict(order)\n    return order\n"), encoding="utf-8")
+        (self.root / "routes.py").write_text(
+            PLAN_SOURCE["routes.py"].replace("    return order\n", "    order = dict(order)\n    return order\n"),
+            encoding="utf-8",
+        )
         (self.root / "new.py").write_text("def added():\n    return 1\n", encoding="utf-8")
         store = self.store("HEAD")
         plan = review_plan(store)
@@ -321,8 +359,20 @@ class ReviewPlanTests(unittest.TestCase):
     def test_only_writes_gates_on_the_functions_that_write(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            status = main(["coverage", str(self.root), "--only", "writes", "--fail-under", "100",
-                           "--mark", "audit:record", "--reviewer", "tester"])
+            status = main(
+                [
+                    "coverage",
+                    str(self.root),
+                    "--only",
+                    "writes",
+                    "--fail-under",
+                    "100",
+                    "--mark",
+                    "audit:record",
+                    "--reviewer",
+                    "tester",
+                ]
+            )
         self.assertEqual(status, 0)
         self.assertIn("1 of 1 functions and methods that write", output.getvalue())
         output = io.StringIO()

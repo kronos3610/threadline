@@ -1,0 +1,5 @@
+# Commits that only reformat code. `git blame --ignore-revs-file .git-blame-ignore-revs` skips them;
+# GitHub reads this file by itself.
+
+# Format Python sources with Ruff
+a9d5b9b93fc84f66aad7331513a8828de7c904ef

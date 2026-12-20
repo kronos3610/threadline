@@ -1,10 +1,10 @@
 """The Git hook holds a commit or push until changed methods are marked as reviewed."""
+
 import contextlib
 import io
 import json
 import os
 import subprocess
-import sys
 import tempfile
 import threading
 import unittest
@@ -38,8 +38,9 @@ class HookTests(unittest.TestCase):
     def git(self, *arguments, check=True, cwd=None):
         # CI marks the run as unattended, so an installed hook never opens a browser here.
         environment = {**os.environ, "CI": "1", "PYTHONPATH": str(ROOT)}
-        return subprocess.run(["git", *arguments], cwd=cwd or self.root, check=check,
-                              capture_output=True, text=True, env=environment)
+        return subprocess.run(
+            ["git", *arguments], cwd=cwd or self.root, check=check, capture_output=True, text=True, env=environment
+        )
 
     def cli(self, *arguments):
         output, errors = io.StringIO(), io.StringIO()
@@ -105,14 +106,18 @@ class HookTests(unittest.TestCase):
             opened.append(url)
             parts = urlsplit(url)
             origin = f"{parts.scheme}://{parts.netloc}"
+
             def press():
                 with urlopen(origin + "/api/session") as response:
                     token = json.load(response)["token"]
                 from urllib.parse import unquote
+
                 query = urlencode({"symbol": unquote(parts.fragment), "action": "mark"})
-                with urlopen(Request(origin + "/api/review?" + query, method="POST",
-                                     headers={"X-Threadline-Token": token})) as response:
+                with urlopen(
+                    Request(origin + "/api/review?" + query, method="POST", headers={"X-Threadline-Token": token})
+                ) as response:
                     self.assertEqual(json.load(response)["queue"]["left"], 0)
+
             threading.Thread(target=press).start()
 
         status, errors = self.run_hook("commit", ask=True, open_browser=reviewer, poll=0.05)

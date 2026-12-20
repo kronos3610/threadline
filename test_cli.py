@@ -1,4 +1,5 @@
 """The agent CLI must disclose partial analysis and keep evidence snapshot-pinned."""
+
 import contextlib
 import io
 import json
@@ -44,14 +45,21 @@ class CLIQueryTests(unittest.TestCase):
         self.assertEqual(result["result"]["symbols"]["total"], 1)
 
         strict_status, strict = self.query(
-            "inspect", str(self.root), "--query", "entry", "--strict-complete",
+            "inspect",
+            str(self.root),
+            "--query",
+            "entry",
+            "--strict-complete",
         )
         self.assertEqual(strict_status, 3)
         self.assertEqual(strict["analysis"]["parseErrors"], 1)
         self.assertEqual(strict["analysis"]["analysisErrors"], 1)
         self.assertEqual(strict["analysis"]["configurationErrors"], 0)
         _, diagnostics = self.query(
-            "diagnostics", str(self.root), "--category", "errors",
+            "diagnostics",
+            str(self.root),
+            "--category",
+            "errors",
         )
         self.assertEqual(diagnostics["result"]["rows"]["items"][0]["file"], "broken.py")
 
@@ -64,7 +72,10 @@ class CLIQueryTests(unittest.TestCase):
         self.assertEqual(result["analysis"]["configurationErrors"], 1)
         self.assertEqual(result["analysis"]["parseErrors"], 0)
         diagnostics_status, diagnostics = self.query(
-            "diagnostics", str(self.root), "--category", "errors",
+            "diagnostics",
+            str(self.root),
+            "--category",
+            "errors",
         )
         self.assertEqual(diagnostics_status, 0)
         issue = diagnostics["result"]["rows"]["items"][0]
@@ -78,42 +89,75 @@ class CLIQueryTests(unittest.TestCase):
         snapshot_id = saved["snapshotId"]
 
         status, symbols = self.query(
-            "symbols", "--session", str(artifact), "--snapshot", snapshot_id,
-            "--query", "entry", "--compact",
+            "symbols",
+            "--session",
+            str(artifact),
+            "--snapshot",
+            snapshot_id,
+            "--query",
+            "entry",
+            "--compact",
         )
         self.assertEqual(status, 0)
         evidence = symbols["result"]["symbols"]["items"][0]["evidenceId"]
         _, method = self.query(
-            "method", "--session", str(artifact), "--snapshot", snapshot_id,
-            "--symbol", "entry",
+            "method",
+            "--session",
+            str(artifact),
+            "--snapshot",
+            snapshot_id,
+            "--symbol",
+            "entry",
         )
         self.assertEqual(method["result"]["name"], "entry")
         self.assertTrue(method["result"]["operations"]["items"])
 
         _, workflow = self.query(
-            "workflow", "--session", str(artifact), "--snapshot", snapshot_id,
-            "--entrypoint", "entry", "--detail", "references", "--compact",
+            "workflow",
+            "--session",
+            str(artifact),
+            "--snapshot",
+            snapshot_id,
+            "--entrypoint",
+            "entry",
+            "--detail",
+            "references",
+            "--compact",
         )
         call = next(stage for stage in workflow["result"]["stages"]["items"] if stage.get("evidence"))
         self.assertEqual(workflow["detail"], "references")
         self.assertEqual(call["evidence"][0]["label"], "Original call site")
         self.assertIn("scope", call["evidence"][0])
         _, call_source = self.query(
-            "source", "--session", str(artifact), "--snapshot", snapshot_id,
-            "--evidence", call["evidence"][0]["evidenceId"],
+            "source",
+            "--session",
+            str(artifact),
+            "--snapshot",
+            snapshot_id,
+            "--evidence",
+            call["evidence"][0]["evidenceId"],
         )
         self.assertIn("helper(value)", call_source["result"]["source"])
 
         (self.root / "app.py").write_text("def entry(value):\n    return 99\n", encoding="utf-8")
         _, source = self.query(
-            "source", "--session", str(artifact), "--snapshot", snapshot_id,
-            "--evidence", evidence,
+            "source",
+            "--session",
+            str(artifact),
+            "--snapshot",
+            snapshot_id,
+            "--evidence",
+            evidence,
         )
         self.assertIn("return helper(value)", source["result"]["source"])
         self.assertNotIn("return 99", source["result"]["source"])
 
         mismatch_status, mismatch = self.query(
-            "symbols", "--session", str(artifact), "--snapshot", "wrong",
+            "symbols",
+            "--session",
+            str(artifact),
+            "--snapshot",
+            "wrong",
         )
         self.assertEqual(mismatch_status, 2)
         self.assertEqual(mismatch["error"]["code"], "query_error")
@@ -132,14 +176,17 @@ class CLIQueryTests(unittest.TestCase):
         artifact = self.root / "event-review.json"
         self.query("snapshot", str(self.root), "--output", str(artifact))
         status, workflow = self.query(
-            "workflow", "--session", str(artifact), "--entrypoint", "emit",
-            "--detail", "references", "--compact",
+            "workflow",
+            "--session",
+            str(artifact),
+            "--entrypoint",
+            "emit",
+            "--detail",
+            "references",
+            "--compact",
         )
         self.assertEqual(status, 0)
-        event_stage = next(
-            stage for stage in workflow["result"]["stages"]["items"]
-            if stage["id"].startswith("event:")
-        )
+        event_stage = next(stage for stage in workflow["result"]["stages"]["items"] if stage["id"].startswith("event:"))
         self.assertEqual(event_stage["status"], "possible")
         proofs = event_stage["evidence"]
         self.assertEqual(
@@ -150,7 +197,11 @@ class CLIQueryTests(unittest.TestCase):
         self.assertTrue(all("span" not in proof for proof in proofs))
         for proof, original in zip(proofs, ("publish('ready'", "subscribe('ready'")):
             source_status, source = self.query(
-                "source", "--session", str(artifact), "--evidence", proof["evidenceId"],
+                "source",
+                "--session",
+                str(artifact),
+                "--evidence",
+                proof["evidenceId"],
             )
             self.assertEqual(source_status, 0)
             self.assertIn(original, source["result"]["source"])
@@ -163,22 +214,45 @@ class CLIQueryTests(unittest.TestCase):
         evidence = first["result"]["symbols"]["items"][0]["evidenceId"]
 
         unpinned_status, unpinned = self.query(
-            "symbols", str(self.root), "--limit", "1", "--cursor", str(cursor),
+            "symbols",
+            str(self.root),
+            "--limit",
+            "1",
+            "--cursor",
+            str(cursor),
         )
         self.assertEqual(unpinned_status, 2)
         self.assertIn("--snapshot is required", unpinned["error"]["message"])
 
         _, first_source = self.query(
-            "source", str(self.root), "--file", "app.py", "--start", "1", "--end", "2",
+            "source",
+            str(self.root),
+            "--file",
+            "app.py",
+            "--start",
+            "1",
+            "--end",
+            "2",
         )
         source_page_status, source_page_error = self.query(
-            "source", str(self.root), "--file", "app.py", "--start", "3",
+            "source",
+            str(self.root),
+            "--file",
+            "app.py",
+            "--start",
+            "3",
         )
         self.assertEqual(source_page_status, 2)
         self.assertIn("--snapshot is required", source_page_error["error"]["message"])
         _, next_source = self.query(
-            "source", str(self.root), "--file", "app.py", "--start", "3",
-            "--snapshot", first_source["snapshotId"],
+            "source",
+            str(self.root),
+            "--file",
+            "app.py",
+            "--start",
+            "3",
+            "--snapshot",
+            first_source["snapshotId"],
         )
         self.assertIn("def entry", next_source["result"]["source"])
 
@@ -187,26 +261,47 @@ class CLIQueryTests(unittest.TestCase):
             encoding="utf-8",
         )
         changed_status, changed = self.query(
-            "symbols", str(self.root), "--limit", "1", "--cursor", str(cursor),
-            "--snapshot", first_snapshot,
+            "symbols",
+            str(self.root),
+            "--limit",
+            "1",
+            "--cursor",
+            str(cursor),
+            "--snapshot",
+            first_snapshot,
         )
         self.assertEqual(changed_status, 2)
         self.assertIn("snapshot mismatch", changed["error"]["message"])
         stale_evidence_status, stale_evidence = self.query(
-            "source", str(self.root), "--evidence", evidence,
-            "--snapshot", first_snapshot,
+            "source",
+            str(self.root),
+            "--evidence",
+            evidence,
+            "--snapshot",
+            first_snapshot,
         )
         self.assertEqual(stale_evidence_status, 2)
         self.assertIn("snapshot mismatch", stale_evidence["error"]["message"])
         stale_source_status, stale_source = self.query(
-            "source", str(self.root), "--file", "app.py", "--start", "3",
-            "--snapshot", first_source["snapshotId"],
+            "source",
+            str(self.root),
+            "--file",
+            "app.py",
+            "--start",
+            "3",
+            "--snapshot",
+            first_source["snapshotId"],
         )
         self.assertEqual(stale_source_status, 2)
         self.assertIn("snapshot mismatch", stale_source["error"]["message"])
 
         change_page_status, change_page_error = self.query(
-            "changes", str(self.root), "--cursor", "1", "--snapshot", first_snapshot,
+            "changes",
+            str(self.root),
+            "--cursor",
+            "1",
+            "--snapshot",
+            first_snapshot,
         )
         self.assertEqual(change_page_status, 2)
         self.assertIn("--session is required", change_page_error["error"]["message"])
@@ -216,8 +311,13 @@ class CLIQueryTests(unittest.TestCase):
         _, saved_first = self.query("symbols", "--session", str(artifact), "--limit", "1")
         saved_cursor = saved_first["result"]["symbols"]["nextCursor"]
         _, saved_second = self.query(
-            "symbols", "--session", str(artifact), "--limit", "1",
-            "--cursor", str(saved_cursor),
+            "symbols",
+            "--session",
+            str(artifact),
+            "--limit",
+            "1",
+            "--cursor",
+            str(saved_cursor),
         )
         self.assertEqual(saved_first["snapshotId"], saved_second["snapshotId"])
 
@@ -227,20 +327,32 @@ class CLIQueryTests(unittest.TestCase):
         self.assertEqual(exit_status.exception.code, 2)
 
         _, scope = self.query("scope", str(self.root), "--symbol", "entry")
-        branch = next(
-            operation for operation in scope["result"]["flow"]["items"]
-            if operation["kind"] == "If"
-        )
+        branch = next(operation for operation in scope["result"]["flow"]["items"] if operation["kind"] == "If")
         unpinned_status, unpinned = self.query(
-            "branch", str(self.root), "--symbol", "entry",
-            "--operation", branch["id"], "--arm", "0",
+            "branch",
+            str(self.root),
+            "--symbol",
+            "entry",
+            "--operation",
+            branch["id"],
+            "--arm",
+            "0",
         )
         self.assertEqual(unpinned_status, 2)
         self.assertIn("--snapshot is required", unpinned["error"]["message"])
         status, body = self.query(
-            "branch", str(self.root), "--symbol", "entry",
-            "--operation", branch["id"], "--arm", "0", "--limit", "1",
-            "--snapshot", scope["snapshotId"],
+            "branch",
+            str(self.root),
+            "--symbol",
+            "entry",
+            "--operation",
+            branch["id"],
+            "--arm",
+            "0",
+            "--limit",
+            "1",
+            "--snapshot",
+            scope["snapshotId"],
         )
         self.assertEqual(status, 0)
         self.assertEqual(body["result"]["flow"]["total"], 1)
@@ -259,8 +371,12 @@ class CLIQueryTests(unittest.TestCase):
         self.assertEqual(source_status, 2)
         self.assertIn("--snapshot is required", source_error["error"]["message"])
         _, source = self.query(
-            "source", str(self.root), "--evidence", evidence,
-            "--snapshot", symbol["snapshotId"],
+            "source",
+            str(self.root),
+            "--evidence",
+            evidence,
+            "--snapshot",
+            symbol["snapshotId"],
         )
         self.assertIn("def entry", source["result"]["source"])
 
@@ -272,28 +388,54 @@ class CLIQueryTests(unittest.TestCase):
         )
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         subprocess.run(["git", "-C", str(self.root), "add", "app.py"], check=True)
-        subprocess.run([
-            "git", "-C", str(self.root), "-c", "user.name=Threadline",
-            "-c", "user.email=threadline@example.invalid", "commit", "-qm", "baseline",
-        ], check=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "user.name=Threadline",
+                "-c",
+                "user.email=threadline@example.invalid",
+                "commit",
+                "-qm",
+                "baseline",
+            ],
+            check=True,
+        )
         source.write_text(
             "FEE = 2\n\ndef total(value):\n    return value * FEE\n",
             encoding="utf-8",
         )
         artifact = self.root / "changes.json"
         status, saved = self.query(
-            "snapshot", str(self.root), "--base", "HEAD", "--output", str(artifact),
+            "snapshot",
+            str(self.root),
+            "--base",
+            "HEAD",
+            "--output",
+            str(artifact),
         )
         self.assertEqual(status, 0)
         self.assertTrue(saved["result"]["hasChanges"])
 
         _, files = self.query(
-            "changes", "--session", str(artifact), "--category", "files", "--limit", "1",
+            "changes",
+            "--session",
+            str(artifact),
+            "--category",
+            "files",
+            "--limit",
+            "1",
         )
         self.assertEqual(files["result"]["records"]["total"], 1)
         self.assertEqual(files["result"]["records"]["items"][0]["path"], "app.py")
         _, outside = self.query(
-            "changes", "--session", str(artifact), "--category", "unassessedChanges",
+            "changes",
+            "--session",
+            str(artifact),
+            "--category",
+            "unassessedChanges",
         )
         self.assertGreater(outside["result"]["records"]["total"], 0)
         self.assertEqual(outside["result"]["counts"]["changedMethods"], 0)
@@ -307,9 +449,13 @@ class CLIQueryTests(unittest.TestCase):
             if not row.get("evidenceId"):
                 continue
             _, evidence = self.query(
-                "source", "--session", str(artifact),
-                "--snapshot", snapshot_by_side[row["side"]],
-                "--evidence", row["evidenceId"],
+                "source",
+                "--session",
+                str(artifact),
+                "--snapshot",
+                snapshot_by_side[row["side"]],
+                "--evidence",
+                row["evidenceId"],
             )
             seen.add(row["side"])
             self.assertIn("FEE = 1" if row["side"] == "base" else "FEE = 2", evidence["result"]["source"])
