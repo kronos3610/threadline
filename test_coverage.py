@@ -15,8 +15,8 @@ from urllib.request import Request, urlopen
 from threadline.changes import review_changes
 from threadline.cli import main
 from threadline.coverage import EXIT_UNDER_THRESHOLD, review_plan, review_state, set_review
-from threadline.service import SnapshotStore, ThreadlineError
 from threadline.server import make_server
+from threadline.service import SnapshotStore, ThreadlineError
 
 SOURCE = (
     "def helper(value):\n"

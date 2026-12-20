@@ -21,7 +21,7 @@ EXAMPLE = str(Path(__file__).parent / "example")
 def run(*argv, env=None):
     """Run the command line; return (exit status, standard output, standard error)."""
     out, err = io.StringIO(), io.StringIO()
-    cleared = {name: "" for name in (logs.ENV_LEVEL, logs.ENV_FILE, logs.ENV_FORMAT)}
+    cleared = dict.fromkeys((logs.ENV_LEVEL, logs.ENV_FILE, logs.ENV_FORMAT), "")
     with mock.patch.dict(os.environ, {**cleared, **(env or {})}):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:

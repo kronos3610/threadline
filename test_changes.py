@@ -2,9 +2,10 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
 from threadline.changes import review_changes
-from threadline.service import SnapshotStore
 from threadline.server import make_server
+from threadline.service import SnapshotStore
 
 
 class ChangeReviewTests(unittest.TestCase):
@@ -176,6 +177,7 @@ class ChangeReviewTests(unittest.TestCase):
 
     def test_git_timeout_is_an_actionable_error(self):
         from unittest.mock import patch
+
         from threadline.changes import _git_bytes
         from threadline.service import ThreadlineError
 
@@ -196,6 +198,7 @@ class ChangeReviewTests(unittest.TestCase):
 
     def test_working_file_edit_after_snapshot_does_not_change_diff_evidence(self):
         from unittest.mock import patch
+
         from threadline.changes import _hunks
 
         (self.root / "logic.py").write_text(

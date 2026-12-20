@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import copy
 import base64
+import copy
 import hashlib
 import json
 import re
@@ -13,11 +13,11 @@ from collections import OrderedDict, deque
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .analyzer import analyze, AnalysisLimitError
+from . import overview, testlinks
+from .analyzer import AnalysisLimitError, analyze
+from .logs import get_logger
 from .templates import attach_template_assets
 from .workflows import generic_workflow, suggested_entrypoints, workflow_catalog
-from . import overview, testlinks
-from .logs import get_logger
 
 logger = get_logger(__name__)
 
@@ -514,7 +514,7 @@ class SnapshotStore:
     ) -> dict[str, Any]:
         model = self.model(snapshot_id)
         needle = query.casefold().strip()
-        entries = set(item["id"] for item in model["entrypoints"])
+        entries = {item["id"] for item in model["entrypoints"]}
         rows = []
         for scope in model["scopes"].values():
             if kind == "callable" and scope["kind"] in ("module", "class"):

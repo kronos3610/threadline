@@ -6,14 +6,14 @@ import argparse
 import json
 import os
 import re
-import zipfile
-from email.parser import BytesParser
-from pathlib import Path
 import subprocess
 import tempfile
 import time
 import urllib.request
 import venv
+import zipfile
+from email.parser import BytesParser
+from pathlib import Path
 
 
 def main():

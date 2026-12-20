@@ -66,7 +66,7 @@ def build_index(model):
             owner[sid] = cursor
     callers = defaultdict(list)
     requests = []
-    for sid, scope in scopes.items():
+    for scope in scopes.values():
         for node in _flatten(scope["flow"]):
             for call in node["calls"]:
                 if call["status"] in ("supported", "possible"):

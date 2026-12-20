@@ -44,6 +44,9 @@ Avoid full-repository graphs, modal navigation, dense tables, and controls that 
 ## Run checks
 
 ```bash
+python3 -m pip install '.[lint]'
+python3 -m ruff check .
+python3 -m ruff format --check .
 python3 -m unittest discover -v
 node --check threadline/static/app.js
 node --check threadline/static/workflow.js
@@ -62,6 +65,12 @@ python3 tests/pages_browser.py
 python3 -m pip wheel . --no-deps --wheel-dir dist
 python3 tests/release_smoke.py dist/*.whl
 ```
+
+`ruff format .` rewrites files to the project style and `ruff check --fix .` applies the safe lint
+fixes; both read their settings from `pyproject.toml`. `example/` and `tests/fixtures/` are analyzer
+input with asserted line numbers and are left alone. Library modules report through
+`threadline.logs.get_logger(__name__)` instead of `print`; only the command line and the Git hook
+write to the terminal.
 
 `python -m unittest discover` finds the root `test_*.py` unit and service tests.
 For extension changes, also run `npm ci --prefix vscode --ignore-scripts`, then

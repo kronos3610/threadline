@@ -12,9 +12,9 @@ import tokenize
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .analyzer import EXCLUDED, MAX_FILE_BYTES, MAX_FILES, MAX_TOTAL_BYTES
 from .logs import get_logger
 from .service import SnapshotStore, ThreadlineError, add_evidence_ids
-from .analyzer import EXCLUDED, MAX_FILES, MAX_FILE_BYTES, MAX_TOTAL_BYTES
 from .templates import (
     MAX_TEMPLATE_ASSETS,
     MAX_TEMPLATE_FILE_BYTES,

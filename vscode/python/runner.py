@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import copy
 import json
-from pathlib import Path, PurePosixPath
 import sys
+from pathlib import Path, PurePosixPath
 
 # Only the analyzer shipped inside the extension is added to the isolated path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -19,8 +19,8 @@ class Bridge:
         self.options = {}
 
     def refresh(self):
-        from threadline.service import SnapshotStore
         from threadline.changes import review_changes
+        from threadline.service import SnapshotStore
 
         candidate = SnapshotStore(
             self.options["root"],

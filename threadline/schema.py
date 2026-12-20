@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import Any, Literal, NotRequired, TypedDict
 
-
 TargetStatus = Literal["supported", "possible", "external", "unknown"]
 ExpansionStatus = Literal["recursive", "truncated"]
 ReasonCode = Literal[

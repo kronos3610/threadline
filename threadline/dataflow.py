@@ -16,7 +16,6 @@ from typing import Any
 
 from .templates import _context_dicts
 
-
 SCHEMA_VERSION = "1.0"
 MAX_SOURCE_NODES = 100_000
 MAX_SECONDS = 3.0
@@ -150,8 +149,8 @@ def _block_statements(statements: list[ast.stmt]):
         yield statement
         if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             continue
-        for field in ("body", "orelse", "finalbody"):
-            yield from _block_statements(getattr(statement, field, []))
+        for block in ("body", "orelse", "finalbody"):
+            yield from _block_statements(getattr(statement, block, []))
         for handler in getattr(statement, "handlers", []):
             yield from _block_statements(handler.body)
         for case in getattr(statement, "cases", []):
@@ -545,8 +544,8 @@ class _Builder:
                     for name in ast.walk(target):
                         if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
                             self._module_globals.setdefault(name.id, []).append(statement)
-                for field in ("body", "orelse", "finalbody"):
-                    visit(getattr(statement, field, []))
+                for block in ("body", "orelse", "finalbody"):
+                    visit(getattr(statement, block, []))
                 for handler in getattr(statement, "handlers", []):
                     visit(handler.body)
 

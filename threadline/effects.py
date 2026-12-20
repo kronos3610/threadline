@@ -14,7 +14,8 @@ creates a coroutine or generator. Effects describe source, not observed executio
 from __future__ import annotations
 
 import re
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 MAX_DEPTH = 5  # longest `via` path kept
 MAX_RECURSION = 200

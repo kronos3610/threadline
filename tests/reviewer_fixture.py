@@ -1,9 +1,9 @@
 """Prepare inert example source for first-time reviewer sessions; never run it."""
 
 import argparse
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 

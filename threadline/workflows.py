@@ -88,7 +88,6 @@ def suggested_entrypoints(model):
         if scope["kind"] == "class" or scope["kind"] == "lambda" or scope["kind"] == "nested function":
             continue
         reasons, score = [], 0
-        decorators = " ".join(scope.get("decorators", []))
         if any(marker in decorator for marker in ENTRY_DECORATORS for decorator in scope.get("decorators", [])):
             reasons.append("recognized route, command, or task decorator")
             score += 100

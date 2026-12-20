@@ -6,11 +6,11 @@ import ast
 import copy
 import hashlib
 import io
+import os
+import re
 import stat
 import sys
 import time
-import os
-import re
 import tokenize
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -1834,11 +1834,11 @@ class Analyzer:
             for alias in aliases:
                 if module in self.module_scopes:
                     self.module_scopes.setdefault(alias, self.module_scopes[module])
-        for file, info in self.files.items():
+        for info in self.files.values():
             self.collect_imports(info["tree"], self.scopes[self.ast_scopes[id(info["tree"])]])
-        for file, info in self.files.items():
+        for info in self.files.values():
             self.collect_bindings(info["tree"], self.scopes[self.ast_scopes[id(info["tree"])]])
-        for file, info in self.files.items():
+        for info in self.files.values():
             for node in ast.walk(info["tree"]):
                 if id(node) not in self.ast_scopes:
                     continue

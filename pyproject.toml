@@ -52,6 +52,8 @@ select = [
 ]
 ignore = [
     "E501",  # the formatter wraps code; long strings and comments stay whole
+    "E731",  # short named lambdas are used as local helpers throughout
+    "B905",  # the analyzer pairs sequences of unequal length on purpose (targets and values, parameters and defaults)
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -59,6 +61,8 @@ ignore = [
 "threadline/agent_cli.py" = ["T20"]
 "threadline/hook.py" = ["T20"]
 "scripts/*" = ["T20"]
-"tests/*" = ["T20"]
+# These scripts put the checkout on sys.path before importing threadline.
+"tests/*" = ["T20", "E402"]
 "test_*.py" = ["T20"]
-"vscode/python/runner.py" = ["T20"]
+# Started by whichever interpreter VS Code is given; it must load on an older Python to explain what is needed.
+"vscode/python/runner.py" = ["T20", "UP"]

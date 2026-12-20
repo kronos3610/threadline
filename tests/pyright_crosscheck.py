@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from online_repo_smoke import checkout  # noqa: E402
+
 from threadline.service import SnapshotStore  # noqa: E402
 
 DEFAULT_PYRIGHT = ROOT / "tests" / "browser-tools" / "node_modules" / "pyright" / "langserver.index.js"

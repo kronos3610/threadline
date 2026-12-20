@@ -309,6 +309,7 @@ def service(value):
 
     def test_workflow_pages_reuse_cache_without_mutation_and_expire(self):
         from unittest.mock import patch
+
         from threadline.workflows import generic_workflow
 
         entry = self.store.summary()["entrypoints"]["items"][0]["id"]
@@ -331,6 +332,7 @@ def service(value):
     def test_workflow_cache_budget_and_concurrent_requests(self):
         from concurrent.futures import ThreadPoolExecutor
         from unittest.mock import patch
+
         from threadline.workflows import generic_workflow
 
         entry = self.store.summary()["entrypoints"]["items"][0]["id"]

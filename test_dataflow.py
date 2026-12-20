@@ -7,7 +7,6 @@ from threadline.analyzer import analyze
 from threadline.dataflow import build_dataflow
 from threadline.templates import attach_template_assets
 
-
 FIXTURE = Path(__file__).parent / "tests" / "fixtures" / "dataflow_dashboard.py"
 
 

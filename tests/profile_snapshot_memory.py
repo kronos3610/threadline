@@ -22,8 +22,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from threadline.changes import review_changes
 from threadline.analyzer import Analyzer
+from threadline.changes import review_changes
 from threadline.service import SnapshotStore
 from threadline.workflows import workflow_catalog
 

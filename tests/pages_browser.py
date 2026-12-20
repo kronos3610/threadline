@@ -8,14 +8,14 @@ The submitted Python is parsed, never imported or executed.
 from __future__ import annotations
 
 import argparse
-from functools import partial
 import hashlib
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
-from pathlib import Path
+import sys
 import tempfile
 import threading
-import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -23,8 +23,8 @@ from selenium.webdriver.support.ui import WebDriverWait
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from threadline.service import SnapshotStore
 from threadline.html_export import write_html
+from threadline.service import SnapshotStore
 
 SOURCES = {
     "app.py": (

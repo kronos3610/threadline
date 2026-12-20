@@ -1,7 +1,7 @@
 """Snapshot-pinned data-flow and bounded method-source API regressions."""
 
-import json
 import io
+import json
 import tempfile
 import threading
 import unittest
@@ -12,9 +12,9 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from threadline.agent_cli import main as cli_main
 from threadline.server import make_server
 from threadline.service import SnapshotStore, ThreadlineError
-from threadline.agent_cli import main as cli_main
 
 
 class MethodSourceTests(unittest.TestCase):

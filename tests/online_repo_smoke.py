@@ -10,12 +10,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -328,7 +327,7 @@ def main() -> int:
 
     report = {
         "schemaVersion": manifest["schemaVersion"],
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "generatedAt": datetime.now(UTC).isoformat(),
         "safety": "Targets were cloned and parsed as source; they were not installed, imported, or executed.",
         "passed": failures == 0,
         "repositories": results,

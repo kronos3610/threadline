@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import errno
 import json
-import copy
 import secrets
 import sys
 import threading
@@ -14,11 +14,11 @@ from importlib.resources import files
 from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 
-from .service import SnapshotStore, ThreadlineError
 from .changes import review_changes
-from .query_api import query_api, UnknownQuery
 from .coverage import set_review
 from .logs import get_logger
+from .query_api import UnknownQuery, query_api
+from .service import SnapshotStore, ThreadlineError
 
 logger = get_logger(__name__)
 
@@ -66,7 +66,7 @@ class BoundedHTTPServer(ThreadingHTTPServer):
         if isinstance(sys.exception(), (ConnectionError, TimeoutError)):
             logger.debug("connection from %s ended early: %r", client_address[0], sys.exception())
         else:
-            logger.exception("request from %s failed", client_address[0])
+            logger.error("request from %s failed", client_address[0], exc_info=sys.exception())
 
     def process_request_thread(self, request, client_address):
         try:

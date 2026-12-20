@@ -6,11 +6,11 @@ import argparse
 import hashlib
 import io
 import json
-from pathlib import Path
 import shutil
 import tomllib
 import urllib.request
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PYODIDE_VERSION = "0.28.3"  # CPython 3.13; tested by tests/pages_browser.py.

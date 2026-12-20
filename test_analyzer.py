@@ -1,7 +1,7 @@
-import ast
 import tempfile
 import unittest
 from pathlib import Path
+
 from threadline.analyzer import Analyzer, analyze
 
 
@@ -22,6 +22,7 @@ class AnalyzerTests(unittest.TestCase):
     def test_source_hash_and_ast_use_one_read_even_if_file_changes(self):
         import hashlib
         from unittest.mock import patch
+
         from threadline.analyzer import read_source_bytes
 
         with tempfile.TemporaryDirectory() as directory:
@@ -136,6 +137,7 @@ class AnalyzerTests(unittest.TestCase):
 
     def test_file_and_ast_budgets_fail_explicitly(self):
         from unittest.mock import patch
+
         from threadline.analyzer import AnalysisLimitError, read_source_bytes
 
         with tempfile.TemporaryDirectory() as directory:

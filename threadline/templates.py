@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import ast
-from bisect import bisect_right
 import hashlib
 import os
 import re
 import time
+from bisect import bisect_right
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .analyzer import EXCLUDED, read_source_bytes
-
 
 MAX_TEMPLATE_REFERENCES = 256
 MAX_TEMPLATE_ASSETS = 256
